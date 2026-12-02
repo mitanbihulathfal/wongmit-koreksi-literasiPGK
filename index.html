@@ -18,23 +18,25 @@
             background-color: #f1f5f9;
             color: #0f172a;
             -webkit-tap-highlight-color: transparent;
-            padding-bottom: 84px; /* Space for fixed bottom tab bar */
+            padding-bottom: 84px;
         }
         ::-webkit-scrollbar {
-            width: 5px;
-            height: 5px;
+            width: 6px;
+            height: 6px;
         }
         ::-webkit-scrollbar-track {
-            background: #f1f5f9;
+            background: #e2e8f0;
         }
         ::-webkit-scrollbar-thumb {
-            background: #cbd5e1;
+            background: #94a3b8;
             border-radius: 9999px;
         }
+        /* NEVER use flex justify-center on overflow scroll containers, or left edge gets clipped! */
         .canvas-scroll-viewport {
+            display: block;
             overflow: auto;
             -webkit-overflow-scrolling: touch;
-            touch-action: pan-x pan-y pinch-zoom;
+            touch-action: pan-x pan-y;
             user-select: none;
             -webkit-user-select: none;
         }
@@ -71,7 +73,6 @@
     <div id="magnifier-loupe" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex flex-col items-center">
         <div class="w-32 h-32 rounded-full border-4 border-white shadow-2xl overflow-hidden bg-slate-900 ring-2 ring-emerald-600 relative">
             <canvas id="loupe-canvas" width="128" height="128" class="w-full h-full block"></canvas>
-            <!-- Crosshair inside loupe -->
             <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
                 <div class="w-full h-[1.5px] bg-red-500/85"></div>
             </div>
@@ -87,9 +88,9 @@
     <!-- Adaptive Portrait + Landscape Full-Screen Mobile Camera Viewfinder Modal -->
     <div id="camera-fullscreen-modal" class="hidden fixed inset-0 z-50 bg-black flex flex-col landscape:flex-row">
         
-        <!-- Camera Top/Left Floating Info Bar (Compact & Overlay in Landscape so camera stays huge) -->
+        <!-- Camera Top/Left Floating Info Bar -->
         <div class="relative z-20 bg-gradient-to-b from-black/80 to-transparent landscape:bg-none landscape:absolute landscape:top-3 landscape:left-3 px-4 pt-3 pb-4 landscape:p-0 flex items-center justify-between text-white pointer-events-none">
-            <div class="bg-black/60 backdrop-blur-xs px-3 py-1.5 rounded-xl border border-white/15">
+            <div class="bg-black/65 backdrop-blur-xs px-3 py-1.5 rounded-xl border border-white/15">
                 <h2 class="text-xs sm:text-sm font-bold flex items-center gap-1.5">
                     <i data-lucide="camera" class="w-4 h-4 text-emerald-400"></i> Kamera Pemindai LJK
                 </h2>
@@ -104,7 +105,7 @@
         <div class="relative flex-1 flex items-center justify-center overflow-hidden bg-black">
             <video id="camera-video" autoplay playsinline class="w-full h-full object-cover"></video>
             
-            <!-- Viewfinder Alignment Overlay (Matches exact auto-crop region) -->
+            <!-- Viewfinder Alignment Overlay -->
             <div class="absolute inset-0 pointer-events-none flex items-center justify-center p-3 sm:p-5">
                 <div id="camera-crop-guide" class="w-[92%] max-w-2xl aspect-[16/10] landscape:h-[84%] landscape:w-auto landscape:aspect-[16/10] border-2 border-dashed border-white/85 rounded-2xl p-2.5 flex flex-col justify-between bg-black/5 shadow-[0_0_0_9999px_rgba(0,0,0,0.42)]">
                     <div class="text-center">
@@ -142,13 +143,13 @@
                 </div>
             </button>
 
-            <!-- Gallery / Close Button -->
+            <!-- Gallery / Native Camera / Close Button -->
             <div class="flex flex-row landscape:flex-col items-center gap-3">
-                <button onclick="stopCamera(); document.getElementById('image-upload').click();" class="flex flex-col items-center gap-1 text-white/80 active:text-white min-w-[52px]">
+                <button onclick="stopCamera(); document.getElementById('native-camera-input').click();" class="flex flex-col items-center gap-1 text-white/80 active:text-white min-w-[56px]">
                     <div class="w-10 h-10 rounded-full bg-white/15 flex items-center justify-center">
-                        <i data-lucide="image" class="w-4 h-4"></i>
+                        <i data-lucide="smartphone" class="w-4 h-4"></i>
                     </div>
-                    <span class="text-[10px] font-medium">Galeri</span>
+                    <span class="text-[10px] font-medium">Kamera HP</span>
                 </button>
                 <button onclick="stopCamera()" class="hidden landscape:flex flex-col items-center gap-1 text-red-300 active:text-white min-w-[52px]">
                     <div class="w-10 h-10 rounded-full bg-red-500/25 flex items-center justify-center">
@@ -159,6 +160,9 @@
             </div>
         </div>
     </div>
+
+    <!-- Hidden Native Camera Input (Fallback with full hardware flash & autofocus) -->
+    <input type="file" id="native-camera-input" accept="image/*" capture="environment" class="hidden" onchange="handleImageUpload(event)">
 
     <!-- Toast Notification Banner -->
     <div id="toast-container" class="fixed top-16 inset-x-4 max-w-md mx-auto z-50 flex flex-col gap-2 pointer-events-none"></div>
@@ -187,11 +191,11 @@
             <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
                 <button onclick="openFullScreenCamera()" class="col-span-2 sm:col-span-1 bg-emerald-700 active:bg-emerald-800 text-white font-bold py-3.5 px-4 rounded-2xl shadow-sm transition flex items-center justify-center gap-2 text-sm min-h-[48px]">
                     <i data-lucide="camera" class="w-5 h-5"></i>
-                    <span>Kamera HP</span>
+                    <span>Kamera Pemindai</span>
                 </button>
                 <label class="cursor-pointer bg-white active:bg-slate-100 text-slate-800 border border-slate-300 font-bold py-3.5 px-4 rounded-2xl shadow-xs transition flex items-center justify-center gap-2 text-sm min-h-[48px]">
                     <i data-lucide="image-plus" class="w-5 h-5 text-emerald-600"></i>
-                    <span>Upload Galeri</span>
+                    <span>Galeri / Foto</span>
                     <input type="file" id="image-upload" accept="image/*" class="hidden" onchange="handleImageUpload(event)">
                 </label>
                 <button onclick="loadSampleDemo()" class="bg-amber-50 active:bg-amber-100 text-amber-900 border border-amber-300 font-bold py-3.5 px-4 rounded-2xl transition flex items-center justify-center gap-2 text-sm min-h-[48px]">
@@ -208,7 +212,7 @@
                     </div>
                     <h2 class="font-bold text-slate-800 text-base mb-1">Siap Memindai Lembar Jawaban</h2>
                     <p class="text-xs text-slate-500 max-w-sm mx-auto leading-relaxed">
-                        Tekan <strong>Kamera HP</strong> (mendukung mode Potret maupun Landscape + Lampu Flash), atau pilih <strong>Upload Galeri</strong>.
+                        Tekan <strong>Kamera Pemindai</strong> (mendukung mode Potret & Landscape + Lampu Flash), atau pilih <strong>Galeri / Foto</strong>.
                     </p>
                 </div>
 
@@ -227,31 +231,29 @@
                             </button>
                         </div>
 
-                        <!-- Zoom In / Zoom Out Bar -->
+                        <!-- Zoom In / Zoom Out Bar (0.5x to 3.0x) -->
                         <div class="flex items-center justify-between bg-white/90 px-2.5 py-1.5 rounded-xl border border-blue-200/80">
                             <span class="text-[11px] font-bold text-slate-600 flex items-center gap-1">
-                                <i data-lucide="zoom-in" class="w-3.5 h-3.5 text-emerald-600"></i> Perbesar Foto:
+                                <i data-lucide="zoom-in" class="w-3.5 h-3.5 text-emerald-600"></i> Ukuran Foto:
                             </span>
                             <div class="flex items-center gap-1.5">
-                                <button type="button" onclick="adjustCanvasZoom(-0.35)" class="w-8 h-8 rounded-lg bg-slate-100 active:bg-slate-200 text-slate-800 font-extrabold flex items-center justify-center border border-slate-300" title="Perkecil">
+                                <button type="button" onclick="adjustCanvasZoom(-0.2)" class="w-8 h-8 rounded-lg bg-slate-100 active:bg-slate-200 text-slate-800 font-extrabold flex items-center justify-center border border-slate-300" title="Perkecil">
                                     <i data-lucide="minus" class="w-4 h-4"></i>
                                 </button>
-                                <span id="zoom-level-label" class="text-xs font-extrabold text-emerald-800 w-12 text-center">1.0x</span>
-                                <button type="button" onclick="adjustCanvasZoom(0.35)" class="w-8 h-8 rounded-lg bg-slate-100 active:bg-slate-200 text-slate-800 font-extrabold flex items-center justify-center border border-slate-300" title="Perbesar">
+                                <span id="zoom-level-label" class="text-xs font-extrabold text-emerald-800 w-12 text-center">100%</span>
+                                <button type="button" onclick="adjustCanvasZoom(0.25)" class="w-8 h-8 rounded-lg bg-slate-100 active:bg-slate-200 text-slate-800 font-extrabold flex items-center justify-center border border-slate-300" title="Perbesar">
                                     <i data-lucide="plus" class="w-4 h-4"></i>
                                 </button>
                                 <button type="button" onclick="resetCanvasZoom()" class="px-2.5 h-8 rounded-lg bg-emerald-50 active:bg-emerald-100 text-emerald-800 text-[11px] font-bold border border-emerald-200">
-                                    Normal
+                                    Pas Layar
                                 </button>
                             </div>
                         </div>
                     </div>
 
-                    <!-- Scrollable & Zoomable Canvas Viewport -->
-                    <div id="canvas-scroll-viewport" class="canvas-scroll-viewport relative w-full max-h-[58vh] bg-slate-900 flex justify-center items-start">
-                        <div id="canvas-zoom-wrapper" class="relative inline-block origin-top-left">
-                            <canvas id="omr-canvas" class="block"></canvas>
-                        </div>
+                    <!-- Scrollable & Zoomable Canvas Viewport (No flex justify-center so left edge is ALWAYS reachable) -->
+                    <div id="canvas-scroll-viewport" class="canvas-scroll-viewport relative w-full max-h-[60vh] bg-slate-900">
+                        <canvas id="omr-canvas" class="block mx-auto"></canvas>
                     </div>
 
                     <!-- Sensitivity Slider & Scan Trigger -->
@@ -307,10 +309,10 @@
                 </div>
 
                 <div class="divide-y divide-slate-100" id="verification-list">
-                    <!-- Generated by JS: Large 42x42px tap buttons -->
+                    <!-- Generated by JS -->
                 </div>
 
-                <!-- Save Student Score Card (Full-width Student Name) -->
+                <!-- Save Student Score Card -->
                 <div class="p-4 bg-slate-50 border-t border-slate-200 space-y-3">
                     <div>
                         <label class="block text-xs font-bold text-slate-700 mb-1">Nama Lengkap Siswa *</label>
@@ -372,7 +374,7 @@
                     </div>
                 </div>
 
-                <!-- Bottom Save Button for Convenience after Scrolling -->
+                <!-- Bottom Save Button -->
                 <button onclick="saveKeyConfiguration()" class="w-full bg-emerald-700 active:bg-emerald-800 text-white text-sm font-extrabold py-3.5 px-4 rounded-2xl shadow-md transition flex items-center justify-center gap-2 min-h-[50px]">
                     <i data-lucide="check-circle-2" class="w-5 h-5"></i>
                     Simpan & Gunakan Kunci Ini
@@ -382,7 +384,6 @@
 
         <!-- ==================== TAB 3: REKAP NILAI & EKSPOR EXCEL ==================== -->
         <section id="view-rekap" class="hidden space-y-4">
-            <!-- Mobile 2x2 Summary Grid -->
             <div class="grid grid-cols-2 gap-2.5">
                 <div class="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-sm">
                     <div class="text-[11px] text-slate-500 font-semibold">Total Siswa</div>
@@ -402,7 +403,6 @@
                 </div>
             </div>
 
-            <!-- Export & Clear Actions -->
             <div class="flex gap-2.5">
                 <button onclick="exportToCSV()" class="flex-1 bg-emerald-700 active:bg-emerald-800 text-white text-sm font-extrabold py-3.5 px-4 rounded-2xl shadow-sm transition flex items-center justify-center gap-2 min-h-[48px]">
                     <i data-lucide="file-spreadsheet" class="w-5 h-5"></i>
@@ -414,7 +414,6 @@
                 </button>
             </div>
 
-            <!-- Mobile Gradebook Cards -->
             <div class="space-y-2.5" id="gradebook-cards-container">
                 <!-- Populated by JS -->
             </div>
@@ -434,7 +433,7 @@
                     </li>
                     <li class="flex gap-3">
                         <span class="w-6 h-6 rounded-full bg-emerald-700 text-white font-bold text-xs flex items-center justify-center shrink-0">2</span>
-                        <div><strong>Foto & Kalibrasi Sudut:</strong> Buka tab <strong>Scan HP</strong>, tekan <em>Kamera HP</em> (bisa miringkan HP ke mode Landscape & nyalakan tombol <strong>Flash</strong>). Gunakan tombol <strong>+</strong> untuk memperbesar foto, lalu paskan 4 titik hijau ke sudut luar Tabel 1–10 dan 4 titik biru ke sudut luar Tabel 11–20.</div>
+                        <div><strong>Foto & Kalibrasi Sudut:</strong> Buka tab <strong>Scan HP</strong>, tekan <em>Kamera Pemindai</em>. Gunakan tombol <strong>- / +</strong> untuk mengecilkan atau memperbesar foto, geser foto ke kiri/kanan, lalu paskan 4 titik hijau ke sudut luar Tabel 1–10 dan 4 titik biru ke sudut luar Tabel 11–20.</div>
                     </li>
                     <li class="flex gap-3">
                         <span class="w-6 h-6 rounded-full bg-emerald-700 text-white font-bold text-xs flex items-center justify-center shrink-0">3</span>
@@ -537,10 +536,9 @@
         let loupeCtx = loupeCanvas.getContext('2d');
         let activeHandle = null;
         let canvasZoom = 1.0;
-        let baseDisplayWidth = 360;
-        let baseDisplayHeight = 240;
+        let fitDisplayWidth = 340;
+        let fitDisplayHeight = 220;
 
-        // Default handles aligned cleanly to the cropped 16:10 table area
         let grids = [
             // Left Table (No 1-10)
             [
@@ -606,7 +604,7 @@
             setTimeout(() => {
                 toast.classList.add('opacity-0', '-translate-y-2');
                 setTimeout(() => toast.remove(), 300);
-            }, 3000);
+            }, 3200);
         }
 
         function switchTab(tabName) {
@@ -631,7 +629,7 @@
         function calculateQuestionScore(studentArr, keyArr) {
             if (!studentArr || studentArr.length === 0) return 0;
             if (!keyArr || keyArr.length === 0) return 0;
-            if (studentArr.length >= 5) return 0; // All 5 crossed = automatic 0
+            if (studentArr.length >= 5) return 0;
 
             let correctCount = 0;
             let wrongCount = 0;
@@ -662,42 +660,73 @@
             isTorchOn = false;
             updateTorchUI();
             try {
+                // Request primary rear camera with torch capability preference
                 videoStream = await navigator.mediaDevices.getUserMedia({
                     video: {
-                        facingMode: 'environment',
+                        facingMode: { ideal: 'environment' },
                         width: { ideal: 1920 },
-                        height: { ideal: 1080 }
+                        height: { ideal: 1080 },
+                        advanced: [{ torch: false }]
                     }
                 });
                 const video = document.getElementById('camera-video');
                 video.srcObject = videoStream;
                 modal.classList.remove('hidden');
             } catch (err) {
-                showToast('Kamera tidak tersedia. Gunakan tombol Upload Galeri.', 'error');
+                showToast('Membuka kamera bawaan HP...', 'success');
+                document.getElementById('native-camera-input').click();
             }
         }
 
         async function toggleCameraTorch() {
             if (!videoStream) return;
-            const track = videoStream.getVideoTracks()[0];
+            const video = document.getElementById('camera-video');
+            let track = videoStream.getVideoTracks()[0];
             if (!track) return;
 
-            const capabilities = track.getCapabilities ? track.getCapabilities() : {};
-            if (!capabilities.torch) {
-                showToast('Perangkat/browser ini tidak mendukung lampu flash kamera.', 'error');
-                return;
-            }
+            const nextState = !isTorchOn;
 
+            // Attempt 1: Directly apply torch constraint on active rear track (works even if getCapabilities omits torch)
             try {
-                isTorchOn = !isTorchOn;
                 await track.applyConstraints({
-                    advanced: [{ torch: isTorchOn }]
+                    advanced: [{ torch: nextState }]
                 });
+                isTorchOn = nextState;
                 updateTorchUI();
-            } catch (err) {
+                return;
+            } catch (e1) {
+                // Attempt 2: Some Android Chrome devices pick ultrawide/macro lens first; scan rear cameras for torch
+                try {
+                    const devices = await navigator.mediaDevices.enumerateDevices();
+                    const videoInputs = devices.filter(d => d.kind === 'videoinput');
+                    for (const dev of videoInputs) {
+                        if (dev.deviceId === track.getSettings().deviceId) continue;
+                        const testStream = await navigator.mediaDevices.getUserMedia({
+                            video: {
+                                deviceId: { exact: dev.deviceId },
+                                width: { ideal: 1920 },
+                                height: { ideal: 1080 }
+                            }
+                        });
+                        const testTrack = testStream.getVideoTracks()[0];
+                        try {
+                            await testTrack.applyConstraints({ advanced: [{ torch: nextState }] });
+                            // Found rear camera with working LED flash! Swap stream seamlessly
+                            videoStream.getTracks().forEach(t => t.stop());
+                            videoStream = testStream;
+                            video.srcObject = videoStream;
+                            isTorchOn = nextState;
+                            updateTorchUI();
+                            return;
+                        } catch (innerErr) {
+                            testStream.getTracks().forEach(t => t.stop());
+                        }
+                    }
+                } catch (e2) {}
+
                 isTorchOn = false;
                 updateTorchUI();
-                showToast('Gagal menyalakan lampu flash.', 'error');
+                showToast('Browser memblokir flash web. Tekan tombol "Kamera HP" di kanan bawah untuk memakai flash kamera bawaan.', 'error');
             }
         }
 
@@ -734,11 +763,9 @@
             const guide = document.getElementById('camera-crop-guide');
             if (!video.videoWidth || !video.videoHeight) return;
 
-            // Compute exact crop box matching the visual dashed frame on screen!
             const vRect = video.getBoundingClientRect();
             const gRect = guide.getBoundingClientRect();
 
-            // Account for object-cover scaling of the video element
             const videoAspect = video.videoWidth / video.videoHeight;
             const elemAspect = vRect.width / vRect.height;
 
@@ -780,7 +807,7 @@
                 stopCamera();
                 resetHandles();
                 initCanvasWithImage();
-                showToast('Foto terpotong rapi sesuai bingkai! Paskan 8 titik sudut lalu Pindai.');
+                showToast('Foto LJK siap! Paskan 8 titik sudut lalu tekan Pindai.');
             };
             img.src = tempCanvas.toDataURL('image/jpeg', 0.95);
         }
@@ -794,11 +821,12 @@
                 img.onload = function() {
                     loadedImage = img;
                     initCanvasWithImage();
-                    showToast('Foto LJK berhasil dimuat! Gunakan tombol + untuk memperbesar.');
+                    showToast('Foto LJK berhasil dimuat!');
                 };
                 img.src = e.target.result;
             };
             reader.readAsDataURL(file);
+            event.target.value = '';
         }
 
         function loadSampleDemo() {
@@ -915,7 +943,7 @@
             if (loadedImage) drawOverlay();
         }
 
-        // ==================== CANVAS ZOOM & DISPLAY SCALING ====================
+        // ==================== CANVAS ZOOM & FULL-WIDTH FIT SCALING ====================
         function initCanvasWithImage() {
             document.getElementById('empty-canvas-placeholder').classList.add('hidden');
             document.getElementById('canvas-workspace').classList.remove('hidden');
@@ -925,39 +953,49 @@
             canvas.width = Math.round(loadedImage.width * scale);
             canvas.height = Math.round(loadedImage.height * scale);
 
-            const viewport = document.getElementById('canvas-scroll-viewport');
-            const availW = Math.max(300, viewport.clientWidth || 360);
-            const aspect = canvas.height / canvas.width;
+            // Measure container width after unhiding workspace
+            requestAnimationFrame(() => {
+                const viewport = document.getElementById('canvas-scroll-viewport');
+                const availW = Math.max(280, viewport.clientWidth || (window.innerWidth - 32));
+                const aspect = canvas.height / canvas.width;
 
-            baseDisplayWidth = availW;
-            baseDisplayHeight = Math.round(availW * aspect);
-            canvasZoom = 1.0;
-            applyCanvasZoomSize();
-            drawOverlay();
+                fitDisplayWidth = availW;
+                fitDisplayHeight = Math.round(availW * aspect);
+                canvasZoom = 1.0; // 1.0 = exact 100% fit inside viewport width!
+                applyCanvasZoomSize();
+                viewport.scrollTop = 0;
+                viewport.scrollLeft = 0;
+                drawOverlay();
+            });
         }
 
         function adjustCanvasZoom(delta) {
             if (!loadedImage) return;
-            canvasZoom = Math.max(1.0, Math.min(3.2, Number((canvasZoom + delta).toFixed(2))));
+            // Allow zooming out down to 0.5x (50%) and zooming in up to 3.0x (300%)
+            canvasZoom = Math.max(0.5, Math.min(3.0, Number((canvasZoom + delta).toFixed(2))));
             applyCanvasZoomSize();
             drawOverlay();
         }
 
         function resetCanvasZoom() {
             if (!loadedImage) return;
+            const viewport = document.getElementById('canvas-scroll-viewport');
+            const availW = Math.max(280, viewport.clientWidth || (window.innerWidth - 32));
+            const aspect = canvas.height / canvas.width;
+            fitDisplayWidth = availW;
+            fitDisplayHeight = Math.round(availW * aspect);
             canvasZoom = 1.0;
             applyCanvasZoomSize();
-            const viewport = document.getElementById('canvas-scroll-viewport');
             viewport.scrollTo({ top: 0, left: 0, behavior: 'smooth' });
             drawOverlay();
         }
 
         function applyCanvasZoomSize() {
-            const w = Math.round(baseDisplayWidth * canvasZoom);
-            const h = Math.round(baseDisplayHeight * canvasZoom);
+            const w = Math.round(fitDisplayWidth * canvasZoom);
+            const h = Math.round(fitDisplayHeight * canvasZoom);
             canvas.style.width = `${w}px`;
             canvas.style.height = `${h}px`;
-            document.getElementById('zoom-level-label').textContent = `${canvasZoom.toFixed(1)}x`;
+            document.getElementById('zoom-level-label').textContent = `${Math.round(canvasZoom * 100)}%`;
         }
 
         function lerpQuad(quad, u, v) {
@@ -976,8 +1014,7 @@
             ctx.clearRect(0, 0, canvas.width, canvas.height);
             ctx.drawImage(loadedImage, 0, 0, canvas.width, canvas.height);
 
-            // Scale line widths & handle sizes inversely with zoom so zoomed-in view stays razor-sharp
-            const invZoom = 1 / Math.max(1, canvasZoom * 0.75);
+            const invZoom = 1 / Math.max(0.75, canvasZoom * 0.8);
 
             const gridColors = [
                 { stroke: '#10b981', fill: 'rgba(16, 185, 129, 0.08)' },
@@ -1004,7 +1041,7 @@
                 // Mesh lines (6 columns: No, A, B, C, D, E)
                 ctx.lineWidth = Math.max(0.8, 1.2 * invZoom);
                 ctx.strokeStyle = style.stroke;
-                ctx.globalAlpha = 0.72;
+                ctx.globalAlpha = 0.75;
 
                 for (let r = 1; r < 10; r++) {
                     const v = r / 10;
@@ -1135,7 +1172,6 @@
         function setupCanvasEvents() {
             const startDrag = (e) => {
                 if (!loadedImage) return;
-                // Ignore multi-finger pinch gestures so native pinch-zoom works smoothly
                 if (e.touches && e.touches.length > 1) {
                     activeHandle = null;
                     hideMagnifierLoupe();
@@ -1212,7 +1248,6 @@
             const px = Math.min(W - 1, Math.max(0, Math.round(normX * W)));
             const py = Math.min(H - 1, Math.max(0, Math.round(normY * H)));
             const idx = (py * W + px) * 4;
-            // Weight minimum RGB channel heavily so blue/black/purple ballpoint & pencil strokes stand out
             const lum = 0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2];
             const minCh = Math.min(data[idx], data[idx + 1], data[idx + 2]);
             return (lum * 0.55 + minCh * 0.45);
@@ -1245,12 +1280,10 @@
                     const qIdx = gIdx * 10 + r;
                     const cellStats = [];
 
-                    // Analyze each option cell (c = 1..5 -> A, B, C, D, E)
                     for (let c = 1; c < 6; c++) {
                         const samples = [];
                         const steps = 16;
 
-                        // Sample strictly inside 20%..80% of cell so printed grid border lines NEVER pollute detection
                         for (let sy = 0; sy < steps; sy++) {
                             for (let sx = 0; sx < steps; sx++) {
                                 const relU = 0.20 + (sx / (steps - 1)) * 0.60;
@@ -1269,7 +1302,6 @@
                             }
                         }
 
-                        // Cell-local white background = 82nd percentile of brightness inside this very cell
                         const sortedVals = samples.map(s => s.val).sort((a, b) => a - b);
                         const localPaperWhite = sortedVals[Math.floor(sortedVals.length * 0.82)] || 215;
                         const inkCutoff = Math.max(18, localPaperWhite * 0.16);
@@ -1283,7 +1315,6 @@
                                 outerCount++;
                                 const drop = localPaperWhite - s.val;
                                 if (drop > inkCutoff) {
-                                    // Weight darker strokes higher than faint smudges
                                     outerDarkSum += Math.min(2.5, drop / inkCutoff);
                                     quadHits[s.qBit]++;
                                 }
@@ -1292,7 +1323,6 @@
 
                         const outerScore = (outerDarkSum / Math.max(1, outerCount)) * 100;
                         const activeQuads = quadHits.filter(h => h >= 2).length;
-                        // True 'X' crosses at least 3 of the 4 diagonal corners of the cell
                         const weightedScore = outerScore * (activeQuads >= 3 ? 1.3 : (activeQuads === 2 ? 0.85 : 0.35));
 
                         cellStats.push({
@@ -1303,11 +1333,8 @@
                         });
                     }
 
-                    // Compare against the 2 cleanest (uncrossed) cells in this row
                     const sortedRow = [...cellStats].map(s => s.weightedScore).sort((a, b) => a - b);
                     const emptyCellFloor = (sortedRow[0] + sortedRow[1]) / 2;
-
-                    // Sensitivity slider (default 18%) controls excess ink required over empty cells
                     const thresholdMargin = 3.0 + (state.sensitivity * 0.42);
 
                     const selected = [];
