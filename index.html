@@ -31,8 +31,9 @@
             background: #cbd5e1;
             border-radius: 9999px;
         }
+        /* Allow vertical scrolling on photo unless dragging a corner handle */
         .canvas-container {
-            touch-action: none;
+            touch-action: pan-y;
             user-select: none;
             -webkit-user-select: none;
         }
@@ -90,7 +91,7 @@
                 <h2 class="text-sm font-bold flex items-center gap-1.5">
                     <i data-lucide="camera" class="w-4 h-4 text-emerald-400"></i> Kamera Pemindai LJK
                 </h2>
-                <p class="text-[11px] text-slate-300">Sejajarkan Tabel 1–10 (Hijau) & Tabel 11–20 (Biru)</p>
+                <p class="text-[11px] text-slate-300">Posisikan HP mendatar (Landscape) agar kotak besar & jelas</p>
             </div>
             <button onclick="stopCamera()" class="w-11 h-11 rounded-full bg-white/15 active:bg-white/30 flex items-center justify-center text-white">
                 <i data-lucide="x" class="w-6 h-6"></i>
@@ -103,18 +104,18 @@
             
             <!-- Viewfinder Alignment Overlay -->
             <div class="absolute inset-0 pointer-events-none flex flex-col items-center justify-center p-4">
-                <div class="w-full max-w-md aspect-[4/3] border-2 border-dashed border-white/60 rounded-2xl p-3 flex flex-col justify-between bg-black/10">
+                <div class="w-full max-w-md aspect-[4/3] border-2 border-dashed border-white/70 rounded-2xl p-3 flex flex-col justify-between bg-black/10">
                     <div class="text-center">
-                        <span class="bg-black/70 text-white text-[10px] font-semibold px-2.5 py-1 rounded-full">
-                            Posisikan kedua tabel di dalam bingkai ini
+                        <span class="bg-black/75 text-white text-[10px] font-semibold px-2.5 py-1 rounded-full">
+                            Dekatkan kamera hingga kedua tabel memenuhi bingkai ini
                         </span>
                     </div>
                     <div class="grid grid-cols-2 gap-4 h-4/5 my-auto">
                         <div class="border-2 border-emerald-400 bg-emerald-500/10 rounded-xl flex items-center justify-center">
-                            <span class="bg-emerald-900/80 text-emerald-200 text-[11px] font-bold px-2 py-0.5 rounded">Tabel 1–10</span>
+                            <span class="bg-emerald-900/85 text-emerald-200 text-[11px] font-bold px-2 py-0.5 rounded">Tabel 1–10</span>
                         </div>
                         <div class="border-2 border-blue-400 bg-blue-500/10 rounded-xl flex items-center justify-center">
-                            <span class="bg-blue-900/80 text-blue-200 text-[11px] font-bold px-2 py-0.5 rounded">Tabel 11–20</span>
+                            <span class="bg-blue-900/85 text-blue-200 text-[11px] font-bold px-2 py-0.5 rounded">Tabel 11–20</span>
                         </div>
                     </div>
                 </div>
@@ -200,27 +201,34 @@
 
                 <!-- Active Canvas Workspace -->
                 <div id="canvas-workspace" class="hidden">
-                    <div class="bg-blue-50 border-b border-blue-100 px-3.5 py-2.5 text-xs text-blue-900 flex items-center gap-2">
-                        <i data-lucide="zoom-in" class="w-4 h-4 text-blue-600 shrink-0"></i>
-                        <span>Seret <strong>4 titik hijau</strong> (Tabel 1–10) & <strong>4 titik biru</strong> (Tabel 11–20). Kaca pembesar otomatis muncul di atas.</span>
+                    <div class="bg-blue-50 border-b border-blue-100 px-3.5 py-2.5 text-xs text-blue-900 flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <i data-lucide="zoom-in" class="w-4 h-4 text-blue-600 shrink-0"></i>
+                            <span>Seret <strong>4 titik hijau</strong> (No. 1–10) & <strong>4 titik biru</strong> (No. 11–20) tepat ke sudut kotak. Geser area kosong foto untuk scroll.</span>
+                        </div>
+                        <button onclick="scrollToVerification()" class="shrink-0 bg-blue-600 text-white text-[11px] font-bold px-2.5 py-1.5 rounded-lg flex items-center gap-1">
+                            <span>Hasil</span>
+                            <i data-lucide="arrow-down" class="w-3 h-3"></i>
+                        </button>
                     </div>
 
-                    <div class="canvas-container relative w-full bg-slate-900 flex justify-center overflow-hidden">
-                        <canvas id="omr-canvas" class="max-w-full h-auto block"></canvas>
+                    <!-- Height-capped container so portrait 16:9 photos never trap the viewport -->
+                    <div class="canvas-container relative w-full bg-slate-900 flex justify-center items-center overflow-hidden py-1">
+                        <canvas id="omr-canvas" class="max-w-full max-h-[52vh] w-auto h-auto block"></canvas>
                     </div>
 
                     <!-- Sensitivity Slider & Scan Trigger -->
                     <div class="p-3.5 bg-slate-50 border-t border-slate-200 space-y-3">
                         <div class="flex items-center gap-3">
                             <span class="text-xs font-bold text-slate-700 shrink-0">Sensitivitas (X):</span>
-                            <input type="range" id="sensitivity-slider" min="5" max="45" value="18" class="w-full h-2 bg-slate-200 rounded-lg accent-emerald-600 cursor-pointer" oninput="updateSensitivityLabel(this.value)">
-                            <span id="sensitivity-val" class="text-xs font-extrabold text-emerald-800 bg-emerald-100 px-2.5 py-1 rounded-lg shrink-0">18%</span>
+                            <input type="range" id="sensitivity-slider" min="5" max="45" value="20" class="w-full h-2 bg-slate-200 rounded-lg accent-emerald-600 cursor-pointer" oninput="updateSensitivityLabel(this.value)">
+                            <span id="sensitivity-val" class="text-xs font-extrabold text-emerald-800 bg-emerald-100 px-2.5 py-1 rounded-lg shrink-0">20%</span>
                         </div>
                         <div class="grid grid-cols-3 gap-2">
                             <button onclick="resetHandles()" class="col-span-1 bg-white active:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-bold py-3 rounded-xl min-h-[44px]">
                                 Reset Sudut
                             </button>
-                            <button onclick="runOMRDetection()" class="col-span-2 bg-emerald-600 active:bg-emerald-700 text-white text-sm font-extrabold py-3 px-4 rounded-xl shadow-sm transition flex items-center justify-center gap-2 min-h-[44px]">
+                            <button onclick="runOMRDetection(true)" class="col-span-2 bg-emerald-600 active:bg-emerald-700 text-white text-sm font-extrabold py-3 px-4 rounded-xl shadow-sm transition flex items-center justify-center gap-2 min-h-[44px]">
                                 <i data-lucide="scan-line" class="w-4 h-4"></i>
                                 Pindai Silangan (X)
                             </button>
@@ -230,7 +238,7 @@
             </div>
 
             <!-- Sticky Live Score Summary Strip -->
-            <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200 grid grid-cols-3 gap-2 text-center sticky top-[60px] z-20">
+            <div id="live-score-strip" class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200 grid grid-cols-3 gap-2 text-center sticky top-[60px] z-20">
                 <div class="bg-slate-50 p-2 rounded-xl border border-slate-200/80">
                     <div class="text-[11px] text-slate-500 font-semibold">Poin Benar</div>
                     <div class="text-lg font-extrabold text-slate-800"><span id="live-raw-score">0</span><span class="text-xs font-medium text-slate-400">/<span id="live-max-score">0</span></span></div>
@@ -246,7 +254,7 @@
             </div>
 
             <!-- Thumb-Friendly Verification Cards (20 Questions) -->
-            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+            <div id="verification-section" class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden scroll-mt-32">
                 <div class="p-3.5 border-b border-slate-100 flex items-center justify-between bg-slate-50">
                     <div>
                         <h2 class="font-bold text-slate-800 text-sm">Verifikasi Hasil (Tap 1x untuk Ubah)</h2>
@@ -389,7 +397,7 @@
                     </li>
                     <li class="flex gap-3">
                         <span class="w-6 h-6 rounded-full bg-emerald-700 text-white font-bold text-xs flex items-center justify-center shrink-0">2</span>
-                        <div><strong>Foto & Kalibrasi Sudut:</strong> Buka tab <strong>Scan HP</strong>, tekan <em>Kamera HP</em>. Geser 4 titik hijau ke sudut Tabel 1–10 dan 4 titik biru ke sudut Tabel 11–20 dengan bantuan <strong>Kaca Pembesar</strong> di atas layar, lalu klik <strong>Pindai Silangan (X)</strong>.</div>
+                        <div><strong>Foto & Kalibrasi Sudut:</strong> Buka tab <strong>Scan HP</strong>, tekan <em>Kamera HP</em>. Geser 4 titik hijau ke sudut luar Tabel 1–10 (termasuk kolom nomor) dan 4 titik biru ke sudut luar Tabel 11–20 dengan bantuan <strong>Kaca Pembesar</strong> di atas layar, lalu klik <strong>Pindai Silangan (X)</strong>.</div>
                     </li>
                     <li class="flex gap-3">
                         <span class="w-6 h-6 rounded-full bg-emerald-700 text-white font-bold text-xs flex items-center justify-center shrink-0">3</span>
@@ -481,7 +489,7 @@
             isConfigured: initialConfig.isConfigured,
             detectedAnswers: Array.from({ length: 20 }, () => []),
             gradebook: JSON.parse(localStorage.getItem(STORAGE_KEY_GRADEBOOK) || '[]'),
-            sensitivity: 18
+            sensitivity: 20
         };
 
         // Canvas & Perspective Handles State
@@ -531,6 +539,13 @@
                 banner.classList.remove('hidden');
             } else {
                 banner.classList.add('hidden');
+            }
+        }
+
+        function scrollToVerification() {
+            const target = document.getElementById('live-score-strip');
+            if (target) {
+                target.scrollIntoView({ behavior: 'smooth', block: 'start' });
             }
         }
 
@@ -633,9 +648,9 @@
                 loadedImage = img;
                 stopCamera();
                 initCanvasWithImage();
-                showToast('Foto LJK berhasil diambil! Sesuaikan titik sudut lalu Pindai.');
+                showToast('Foto LJK berhasil diambil! Sesuaikan 8 titik sudut lalu Pindai.');
             };
-            img.src = tempCanvas.toDataURL('image/jpeg', 0.92);
+            img.src = tempCanvas.toDataURL('image/jpeg', 0.94);
         }
 
         function handleImageUpload(event) {
@@ -763,7 +778,7 @@
                 resetHandles();
                 initCanvasWithImage();
                 document.getElementById('student-name').value = 'Ahmad Fauzan (Demo)';
-                runOMRDetection();
+                runOMRDetection(false);
             };
             img.src = demoCanvas.toDataURL('image/png');
         }
@@ -815,8 +830,8 @@
             ctx.drawImage(loadedImage, 0, 0, canvas.width, canvas.height);
 
             const gridColors = [
-                { stroke: '#10b981', fill: 'rgba(16, 185, 129, 0.12)' },
-                { stroke: '#3b82f6', fill: 'rgba(59, 130, 246, 0.12)' }
+                { stroke: '#10b981', fill: 'rgba(16, 185, 129, 0.10)' },
+                { stroke: '#3b82f6', fill: 'rgba(59, 130, 246, 0.10)' }
             ];
 
             grids.forEach((quad, gIdx) => {
@@ -917,7 +932,7 @@
             });
         }
 
-        // ==================== MAGNIFIER LOUPE & TOUCH DRAG ====================
+        // ==================== MAGNIFIER LOUPE & TOUCH DRAG (NON-BLOCKING SCROLL) ====================
         function updateMagnifierLoupe(normX, normY, gridIdx) {
             if (!loadedImage) return;
             const loupeDiv = document.getElementById('magnifier-loupe');
@@ -958,7 +973,8 @@
             return {
                 x: (clientX - rect.left) / rect.width,
                 y: (clientY - rect.top) / rect.height,
-                rectWidth: rect.width
+                rectWidth: rect.width,
+                rectHeight: rect.height
             };
         }
 
@@ -966,19 +982,24 @@
             const startDrag = (e) => {
                 if (!loadedImage) return;
                 const pos = getCanvasCoords(e);
-                let minDist = Math.max(0.065, 28 / Math.max(200, pos.rectWidth));
+                // Hit radius in pixels (~30px touch target) so touching away from corners allows normal page scrolling
+                const hitRadiusPx = 32;
+                let minDistPx = hitRadiusPx;
                 activeHandle = null;
 
                 grids.forEach((quad, gIdx) => {
                     quad.forEach((pt, hIdx) => {
-                        const dist = Math.hypot(pt.x - pos.x, pt.y - pos.y);
-                        if (dist < minDist) {
-                            minDist = dist;
+                        const dxPx = (pt.x - pos.x) * pos.rectWidth;
+                        const dyPx = (pt.y - pos.y) * pos.rectHeight;
+                        const distPx = Math.hypot(dxPx, dyPx);
+                        if (distPx < minDistPx) {
+                            minDistPx = distPx;
                             activeHandle = { grid: gIdx, index: hIdx };
                         }
                     });
                 });
 
+                // Only prevent default scrolling if user actually grabbed one of the 8 corner handles
                 if (activeHandle) {
                     if (e.cancelable) e.preventDefault();
                     drawOverlay();
@@ -1022,77 +1043,122 @@
             document.getElementById('sensitivity-val').textContent = `${val}%`;
         }
 
-        // ==================== COMPUTER VISION: 'X' CROSS DETECTION ====================
-        function runOMRDetection() {
+        // ==================== ENHANCED COMPUTER VISION: ADAPTIVE + DIAGONAL 'X' DETECTION ====================
+        function getPixelLuminance(data, W, H, normX, normY) {
+            const px = Math.min(W - 1, Math.max(0, Math.round(normX * W)));
+            const py = Math.min(H - 1, Math.max(0, Math.round(normY * H)));
+            const idx = (py * W + px) * 4;
+            // Use minimum of RGB and perceived luminance so blue/black/red ink all register strongly
+            const lum = 0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2];
+            const minChannel = Math.min(data[idx], data[idx + 1], data[idx + 2]);
+            return (lum * 0.7 + minChannel * 0.3);
+        }
+
+        function runOMRDetection(autoScroll = true) {
             if (!loadedImage) {
                 showToast('Silakan ambil atau upload foto LJK dulu.', 'error');
                 return;
             }
 
             const pCanvas = document.getElementById('proc-canvas');
-            pCanvas.width = loadedImage.width;
-            pCanvas.height = loadedImage.height;
+            // Normalize processing resolution for consistent stroke sampling
+            const procMaxW = 1200;
+            const scale = loadedImage.width > procMaxW ? procMaxW / loadedImage.width : 1;
+            pCanvas.width = Math.round(loadedImage.width * scale);
+            pCanvas.height = Math.round(loadedImage.height * scale);
+
             const pCtx = pCanvas.getContext('2d');
-            pCtx.drawImage(loadedImage, 0, 0);
+            pCtx.drawImage(loadedImage, 0, 0, pCanvas.width, pCanvas.height);
 
             const imgData = pCtx.getImageData(0, 0, pCanvas.width, pCanvas.height);
             const data = imgData.data;
             const W = pCanvas.width;
             const H = pCanvas.height;
 
-            let totalLum = 0;
-            let count = 0;
-            for (let y = 0; y < H; y += 16) {
-                for (let x = 0; x < W; x += 16) {
-                    const idx = (y * W + x) * 4;
-                    totalLum += (0.299 * data[idx] + 0.587 * data[idx+1] + 0.114 * data[idx+2]);
-                    count++;
-                }
-            }
-            const avgLum = totalLum / Math.max(1, count);
-            const darkThreshold = Math.min(200, Math.max(90, avgLum * 0.72));
-
             for (let gIdx = 0; gIdx < 2; gIdx++) {
                 const quad = grids[gIdx];
+
                 for (let r = 0; r < 10; r++) {
                     const qIdx = gIdx * 10 + r;
-                    const cellDensities = [];
 
+                    // Step 1: Estimate local white-paper brightness across this row (eliminates shadows & uneven lighting)
+                    const rowLums = [];
+                    for (let su = 0.18; su <= 0.98; su += 0.02) {
+                        for (let sv = 0.25; sv <= 0.75; sv += 0.25) {
+                            const pt = lerpQuad(quad, su, (r + sv) / 10);
+                            rowLums.push(getPixelLuminance(data, W, H, pt.x, pt.y));
+                        }
+                    }
+                    rowLums.sort((a, b) => a - b);
+                    // 78th percentile represents clean white paper background in this specific row
+                    const paperWhite = rowLums[Math.floor(rowLums.length * 0.78)] || 220;
+                    // Ink threshold relative to local paper brightness (handles pen, pencil, and shadows)
+                    const inkDropThreshold = Math.max(24, paperWhite * 0.20);
+
+                    const cellMetrics = [];
+
+                    // Step 2: Analyze each option cell (A, B, C, D, E) using 4 diagonal quadrants + outer arms
+                    // Printed letters (A-E) sit dead-center, whereas an 'X' extends into all 4 diagonal quadrants!
                     for (let c = 1; c < 6; c++) {
-                        let darkPixels = 0;
+                        let outerInkScore = 0;
                         let totalSamples = 0;
-                        const steps = 14;
+                        const quadHits = [0, 0, 0, 0]; // TL, TR, BL, BR quadrants
 
+                        const steps = 16;
                         for (let sy = 0; sy < steps; sy++) {
                             for (let sx = 0; sx < steps; sx++) {
-                                const relU = 0.18 + (sx / (steps - 1)) * 0.64;
-                                const relV = 0.18 + (sy / (steps - 1)) * 0.64;
+                                // Stay inside 14%..86% of cell to avoid cell grid borders
+                                const relU = 0.14 + (sx / (steps - 1)) * 0.72;
+                                const relV = 0.14 + (sy / (steps - 1)) * 0.72;
+
+                                const distFromCenter = Math.hypot(relU - 0.5, relV - 0.5);
+                                const isCenterLetterZone = distFromCenter < 0.16;
 
                                 const u = (c + relU) / 6;
                                 const v = (r + relV) / 10;
                                 const pt = lerpQuad(quad, u, v);
+                                const lum = getPixelLuminance(data, W, H, pt.x, pt.y);
+                                const darknessDrop = paperWhite - lum;
 
-                                const px = Math.min(W - 1, Math.max(0, Math.round(pt.x * W)));
-                                const py = Math.min(H - 1, Math.max(0, Math.round(pt.y * H)));
-                                const idx = (py * W + px) * 4;
-                                const lum = 0.299 * data[idx] + 0.587 * data[idx+1] + 0.114 * data[idx+2];
-
-                                if (lum < darkThreshold) darkPixels++;
-                                totalSamples++;
+                                if (!isCenterLetterZone) {
+                                    totalSamples++;
+                                    if (darknessDrop > inkDropThreshold) {
+                                        outerInkScore += 1;
+                                        const qBit = (relV >= 0.5 ? 2 : 0) + (relU >= 0.5 ? 1 : 0);
+                                        quadHits[qBit]++;
+                                    }
+                                }
                             }
                         }
-                        cellDensities.push({ letter: OPTIONS[c - 1], density: (darkPixels / totalSamples) * 100 });
+
+                        const outerDensity = (outerInkScore / Math.max(1, totalSamples)) * 100;
+                        const activeQuadrants = quadHits.filter(h => h >= 2).length;
+                        // Bonus weight when strokes appear across 3 or 4 diagonal arms (true 'X' shape)
+                        const crossShapeScore = outerDensity * (activeQuadrants >= 3 ? 1.25 : (activeQuadrants === 2 ? 0.85 : 0.45));
+
+                        cellMetrics.push({
+                            letter: OPTIONS[c - 1],
+                            outerDensity,
+                            activeQuadrants,
+                            score: crossShapeScore
+                        });
                     }
 
-                    const minCellDensity = Math.min(...cellDensities.map(d => d.density));
-                    const baseline = Math.min(minCellDensity, 12);
+                    // Step 3: Row-relative baseline (the 2 lowest-scoring cells in a row are guaranteed uncrossed)
+                    const sortedScores = [...cellMetrics].map(m => m.score).sort((a, b) => a - b);
+                    const rowBaseline = (sortedScores[0] + sortedScores[1]) / 2;
+
+                    // Sensitivity slider (5%..45%, default 20%) maps cleanly to required ink spike above empty cells
+                    const requiredSpike = 3.5 + (state.sensitivity * 0.38);
 
                     const selected = [];
-                    cellDensities.forEach(item => {
-                        if (item.density > baseline + (state.sensitivity * 0.55)) {
+                    cellMetrics.forEach(item => {
+                        const spike = item.score - rowBaseline;
+                        if (spike > requiredSpike && item.activeQuadrants >= 2 && item.outerDensity > 4.5) {
                             selected.push(item.letter);
                         }
                     });
+
                     state.detectedAnswers[qIdx] = selected;
                 }
             }
@@ -1100,7 +1166,11 @@
             drawOverlay();
             renderVerificationList();
             updateLiveScoreDisplay();
-            showToast('Berhasil dipindai! Cek hasil silangan di bawah.');
+            showToast('Selesai dipindai! Silakan cek hasil di bawah.');
+
+            if (autoScroll) {
+                setTimeout(scrollToVerification, 250);
+            }
         }
 
         // ==================== THUMB-FRIENDLY VERIFICATION LIST ====================
@@ -1339,6 +1409,7 @@
             clearDetectedAnswers();
             renderGradebook();
             showToast(`Nilai ${record.name} (${record.finalGrade}) tersimpan!`);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
         function deleteGradeRecord(id) {
