@@ -31,9 +31,10 @@
             background: #cbd5e1;
             border-radius: 9999px;
         }
-        /* Allow vertical scrolling on photo unless dragging a corner handle */
-        .canvas-container {
-            touch-action: pan-y;
+        .canvas-scroll-viewport {
+            overflow: auto;
+            -webkit-overflow-scrolling: touch;
+            touch-action: pan-x pan-y pinch-zoom;
             user-select: none;
             -webkit-user-select: none;
         }
@@ -46,10 +47,10 @@
 
     <!-- Compact Mobile Top App Bar with School Logo -->
     <header class="bg-emerald-800 text-white shadow-md sticky top-0 z-30">
-        <div class="max-w-3xl mx-auto px-4 py-2.5 flex items-center justify-between gap-2.5">
+        <div class="max-w-4xl mx-auto px-4 py-2 flex items-center justify-between gap-2.5">
             <div class="flex items-center gap-3 min-w-0">
-                <div class="bg-white p-1 rounded-xl shadow-xs shrink-0 flex items-center justify-center w-10 h-10">
-                    <img src="https://iili.io/CU1QcrJ.png" alt="Logo MIS Tanbihul Athfal" class="w-8 h-8 object-contain">
+                <div class="bg-white p-1 rounded-xl shadow-xs shrink-0 flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10">
+                    <img src="https://iili.io/CU1QcrJ.png" alt="Logo MIS Tanbihul Athfal" class="w-7 h-7 sm:w-8 sm:h-8 object-contain">
                 </div>
                 <div class="min-w-0">
                     <h1 class="text-sm sm:text-base font-extrabold tracking-tight truncate">Koreksi Literasi PGK</h1>
@@ -72,10 +73,10 @@
             <canvas id="loupe-canvas" width="128" height="128" class="w-full h-full block"></canvas>
             <!-- Crosshair inside loupe -->
             <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
-                <div class="w-full h-[1.5px] bg-red-500/75"></div>
+                <div class="w-full h-[1.5px] bg-red-500/85"></div>
             </div>
             <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
-                <div class="h-full w-[1.5px] bg-red-500/75"></div>
+                <div class="h-full w-[1.5px] bg-red-500/85"></div>
             </div>
         </div>
         <span id="loupe-label" class="mt-1.5 bg-slate-900/90 text-white text-[11px] font-bold px-3 py-0.5 rounded-full shadow">
@@ -83,67 +84,79 @@
         </span>
     </div>
 
-    <!-- Full-Screen Mobile Camera Viewfinder Modal -->
-    <div id="camera-fullscreen-modal" class="hidden fixed inset-0 z-50 bg-black flex flex-col justify-between">
-        <!-- Camera Top Bar -->
-        <div class="relative z-10 bg-gradient-to-b from-black/80 to-transparent px-4 pt-4 pb-6 flex items-center justify-between text-white">
-            <div>
-                <h2 class="text-sm font-bold flex items-center gap-1.5">
+    <!-- Adaptive Portrait + Landscape Full-Screen Mobile Camera Viewfinder Modal -->
+    <div id="camera-fullscreen-modal" class="hidden fixed inset-0 z-50 bg-black flex flex-col landscape:flex-row">
+        
+        <!-- Camera Top/Left Floating Info Bar (Compact & Overlay in Landscape so camera stays huge) -->
+        <div class="relative z-20 bg-gradient-to-b from-black/80 to-transparent landscape:bg-none landscape:absolute landscape:top-3 landscape:left-3 px-4 pt-3 pb-4 landscape:p-0 flex items-center justify-between text-white pointer-events-none">
+            <div class="bg-black/60 backdrop-blur-xs px-3 py-1.5 rounded-xl border border-white/15">
+                <h2 class="text-xs sm:text-sm font-bold flex items-center gap-1.5">
                     <i data-lucide="camera" class="w-4 h-4 text-emerald-400"></i> Kamera Pemindai LJK
                 </h2>
-                <p class="text-[11px] text-slate-300">Posisikan HP mendatar (Landscape) agar kotak besar & jelas</p>
+                <p class="text-[10px] sm:text-[11px] text-slate-200">Pas-kan kedua tabel di dalam bingkai (otomatis terpotong rapi)</p>
             </div>
-            <button onclick="stopCamera()" class="w-11 h-11 rounded-full bg-white/15 active:bg-white/30 flex items-center justify-center text-white">
-                <i data-lucide="x" class="w-6 h-6"></i>
+            <button onclick="stopCamera()" class="landscape:hidden pointer-events-auto w-10 h-10 rounded-full bg-white/20 active:bg-white/30 flex items-center justify-center text-white">
+                <i data-lucide="x" class="w-5 h-5"></i>
             </button>
         </div>
 
         <!-- Video Stream + Viewfinder Frame Guide Overlay -->
-        <div class="relative flex-1 flex items-center justify-center overflow-hidden">
+        <div class="relative flex-1 flex items-center justify-center overflow-hidden bg-black">
             <video id="camera-video" autoplay playsinline class="w-full h-full object-cover"></video>
             
-            <!-- Viewfinder Alignment Overlay -->
-            <div class="absolute inset-0 pointer-events-none flex flex-col items-center justify-center p-4">
-                <div class="w-full max-w-md aspect-[4/3] border-2 border-dashed border-white/70 rounded-2xl p-3 flex flex-col justify-between bg-black/10">
+            <!-- Viewfinder Alignment Overlay (Matches exact auto-crop region) -->
+            <div class="absolute inset-0 pointer-events-none flex items-center justify-center p-3 sm:p-5">
+                <div id="camera-crop-guide" class="w-[92%] max-w-2xl aspect-[16/10] landscape:h-[84%] landscape:w-auto landscape:aspect-[16/10] border-2 border-dashed border-white/85 rounded-2xl p-2.5 flex flex-col justify-between bg-black/5 shadow-[0_0_0_9999px_rgba(0,0,0,0.42)]">
                     <div class="text-center">
-                        <span class="bg-black/75 text-white text-[10px] font-semibold px-2.5 py-1 rounded-full">
-                            Dekatkan kamera hingga kedua tabel memenuhi bingkai ini
+                        <span class="bg-black/75 text-white text-[10px] font-semibold px-2.5 py-0.5 rounded-full">
+                            Area Pindai Otomatis (No. 1–20)
                         </span>
                     </div>
-                    <div class="grid grid-cols-2 gap-4 h-4/5 my-auto">
+                    <div class="grid grid-cols-2 gap-3 sm:gap-5 h-[82%] my-auto">
                         <div class="border-2 border-emerald-400 bg-emerald-500/10 rounded-xl flex items-center justify-center">
-                            <span class="bg-emerald-900/85 text-emerald-200 text-[11px] font-bold px-2 py-0.5 rounded">Tabel 1–10</span>
+                            <span class="bg-emerald-950/85 text-emerald-200 text-[11px] font-bold px-2.5 py-0.5 rounded">Tabel 1–10</span>
                         </div>
                         <div class="border-2 border-blue-400 bg-blue-500/10 rounded-xl flex items-center justify-center">
-                            <span class="bg-blue-900/85 text-blue-200 text-[11px] font-bold px-2 py-0.5 rounded">Tabel 11–20</span>
+                            <span class="bg-blue-950/85 text-blue-200 text-[11px] font-bold px-2.5 py-0.5 rounded">Tabel 11–20</span>
                         </div>
                     </div>
                 </div>
             </div>
         </div>
 
-        <!-- Camera Shutter Bottom Bar -->
-        <div class="relative z-10 bg-gradient-to-t from-black/90 via-black/70 to-transparent px-6 py-6 flex items-center justify-around">
-            <button onclick="stopCamera(); document.getElementById('image-upload').click();" class="flex flex-col items-center gap-1 text-white/80 active:text-white min-w-[64px]">
-                <div class="w-11 h-11 rounded-full bg-white/15 flex items-center justify-center">
-                    <i data-lucide="image" class="w-5 h-5"></i>
+        <!-- Camera Controls Bar: Bottom in Portrait, Compact Right Sidebar in Landscape -->
+        <div class="relative z-20 bg-black/90 landscape:w-24 landscape:h-full px-5 py-4 landscape:px-2 landscape:py-4 flex flex-row landscape:flex-col items-center justify-around border-t landscape:border-t-0 landscape:border-l border-white/15">
+            
+            <!-- Flash / Torch Toggle Button -->
+            <button id="btn-torch-toggle" onclick="toggleCameraTorch()" class="flex flex-col items-center gap-1 text-white/80 active:text-white min-w-[56px]">
+                <div id="torch-icon-wrap" class="w-11 h-11 rounded-full bg-white/15 flex items-center justify-center transition">
+                    <i data-lucide="flashlight" class="w-5 h-5"></i>
                 </div>
-                <span class="text-[11px] font-medium">Galeri</span>
+                <span id="torch-label" class="text-[10px] font-semibold">Flash Off</span>
             </button>
 
             <!-- Big Shutter Button -->
-            <button onclick="capturePhoto()" class="w-18 h-18 p-1.5 rounded-full border-4 border-white bg-emerald-500 active:scale-90 transition shadow-xl flex items-center justify-center" aria-label="Jepret Foto">
-                <div class="w-14 h-14 rounded-full bg-white flex items-center justify-center text-emerald-700">
+            <button onclick="capturePhoto()" class="w-16 h-16 sm:w-18 sm:h-18 p-1.5 rounded-full border-4 border-white bg-emerald-500 active:scale-90 transition shadow-xl flex items-center justify-center" aria-label="Jepret Foto">
+                <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-white flex items-center justify-center text-emerald-700">
                     <i data-lucide="aperture" class="w-7 h-7"></i>
                 </div>
             </button>
 
-            <button onclick="stopCamera()" class="flex flex-col items-center gap-1 text-white/80 active:text-white min-w-[64px]">
-                <div class="w-11 h-11 rounded-full bg-white/15 flex items-center justify-center">
-                    <i data-lucide="x-circle" class="w-5 h-5"></i>
-                </div>
-                <span class="text-[11px] font-medium">Tutup</span>
-            </button>
+            <!-- Gallery / Close Button -->
+            <div class="flex flex-row landscape:flex-col items-center gap-3">
+                <button onclick="stopCamera(); document.getElementById('image-upload').click();" class="flex flex-col items-center gap-1 text-white/80 active:text-white min-w-[52px]">
+                    <div class="w-10 h-10 rounded-full bg-white/15 flex items-center justify-center">
+                        <i data-lucide="image" class="w-4 h-4"></i>
+                    </div>
+                    <span class="text-[10px] font-medium">Galeri</span>
+                </button>
+                <button onclick="stopCamera()" class="hidden landscape:flex flex-col items-center gap-1 text-red-300 active:text-white min-w-[52px]">
+                    <div class="w-10 h-10 rounded-full bg-red-500/25 flex items-center justify-center">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </div>
+                    <span class="text-[10px] font-medium">Tutup</span>
+                </button>
+            </div>
         </div>
     </div>
 
@@ -151,7 +164,7 @@
     <div id="toast-container" class="fixed top-16 inset-x-4 max-w-md mx-auto z-50 flex flex-col gap-2 pointer-events-none"></div>
 
     <!-- Main Mobile Container -->
-    <main class="flex-1 max-w-3xl w-full mx-auto px-3 sm:px-5 py-4 space-y-4">
+    <main class="flex-1 max-w-4xl w-full mx-auto px-3 sm:px-5 py-4 space-y-4">
 
         <!-- ==================== TAB 1: SCAN HP & VERIFIKASI ==================== -->
         <section id="view-scanner" class="space-y-4">
@@ -195,34 +208,58 @@
                     </div>
                     <h2 class="font-bold text-slate-800 text-base mb-1">Siap Memindai Lembar Jawaban</h2>
                     <p class="text-xs text-slate-500 max-w-sm mx-auto leading-relaxed">
-                        Tekan <strong>Kamera HP</strong> untuk memotret lembar jawab siswa, atau pilih <strong>Upload Galeri</strong>. Mendukung tanda silang <strong>(X)</strong> pada tabel 2 kolom.
+                        Tekan <strong>Kamera HP</strong> (mendukung mode Potret maupun Landscape + Lampu Flash), atau pilih <strong>Upload Galeri</strong>.
                     </p>
                 </div>
 
                 <!-- Active Canvas Workspace -->
                 <div id="canvas-workspace" class="hidden">
-                    <div class="bg-blue-50 border-b border-blue-100 px-3.5 py-2.5 text-xs text-blue-900 flex items-center justify-between gap-2">
-                        <div class="flex items-center gap-2">
-                            <i data-lucide="zoom-in" class="w-4 h-4 text-blue-600 shrink-0"></i>
-                            <span>Seret <strong>4 titik hijau</strong> (No. 1–10) & <strong>4 titik biru</strong> (No. 11–20) tepat ke sudut kotak. Geser area kosong foto untuk scroll.</span>
+                    <!-- Instruction & Zoom Controls Toolbar -->
+                    <div class="bg-blue-50 border-b border-blue-100 px-3 py-2.5 space-y-2">
+                        <div class="flex items-center justify-between gap-2 text-xs text-blue-900">
+                            <div class="flex items-start gap-1.5">
+                                <i data-lucide="crosshair" class="w-4 h-4 text-blue-600 shrink-0 mt-0.5"></i>
+                                <span>Paskan <strong>garis kiri</strong> di tepi kolom nomor & <strong>garis kanan</strong> di tepi kolom <strong>E</strong>.</span>
+                            </div>
+                            <button onclick="scrollToVerification()" class="shrink-0 bg-blue-600 text-white text-[11px] font-bold px-2.5 py-1.5 rounded-lg flex items-center gap-1">
+                                <span>Hasil</span>
+                                <i data-lucide="arrow-down" class="w-3 h-3"></i>
+                            </button>
                         </div>
-                        <button onclick="scrollToVerification()" class="shrink-0 bg-blue-600 text-white text-[11px] font-bold px-2.5 py-1.5 rounded-lg flex items-center gap-1">
-                            <span>Hasil</span>
-                            <i data-lucide="arrow-down" class="w-3 h-3"></i>
-                        </button>
+
+                        <!-- Zoom In / Zoom Out Bar -->
+                        <div class="flex items-center justify-between bg-white/90 px-2.5 py-1.5 rounded-xl border border-blue-200/80">
+                            <span class="text-[11px] font-bold text-slate-600 flex items-center gap-1">
+                                <i data-lucide="zoom-in" class="w-3.5 h-3.5 text-emerald-600"></i> Perbesar Foto:
+                            </span>
+                            <div class="flex items-center gap-1.5">
+                                <button type="button" onclick="adjustCanvasZoom(-0.35)" class="w-8 h-8 rounded-lg bg-slate-100 active:bg-slate-200 text-slate-800 font-extrabold flex items-center justify-center border border-slate-300" title="Perkecil">
+                                    <i data-lucide="minus" class="w-4 h-4"></i>
+                                </button>
+                                <span id="zoom-level-label" class="text-xs font-extrabold text-emerald-800 w-12 text-center">1.0x</span>
+                                <button type="button" onclick="adjustCanvasZoom(0.35)" class="w-8 h-8 rounded-lg bg-slate-100 active:bg-slate-200 text-slate-800 font-extrabold flex items-center justify-center border border-slate-300" title="Perbesar">
+                                    <i data-lucide="plus" class="w-4 h-4"></i>
+                                </button>
+                                <button type="button" onclick="resetCanvasZoom()" class="px-2.5 h-8 rounded-lg bg-emerald-50 active:bg-emerald-100 text-emerald-800 text-[11px] font-bold border border-emerald-200">
+                                    Normal
+                                </button>
+                            </div>
+                        </div>
                     </div>
 
-                    <!-- Height-capped container so portrait 16:9 photos never trap the viewport -->
-                    <div class="canvas-container relative w-full bg-slate-900 flex justify-center items-center overflow-hidden py-1">
-                        <canvas id="omr-canvas" class="max-w-full max-h-[52vh] w-auto h-auto block"></canvas>
+                    <!-- Scrollable & Zoomable Canvas Viewport -->
+                    <div id="canvas-scroll-viewport" class="canvas-scroll-viewport relative w-full max-h-[58vh] bg-slate-900 flex justify-center items-start">
+                        <div id="canvas-zoom-wrapper" class="relative inline-block origin-top-left">
+                            <canvas id="omr-canvas" class="block"></canvas>
+                        </div>
                     </div>
 
                     <!-- Sensitivity Slider & Scan Trigger -->
                     <div class="p-3.5 bg-slate-50 border-t border-slate-200 space-y-3">
                         <div class="flex items-center gap-3">
                             <span class="text-xs font-bold text-slate-700 shrink-0">Sensitivitas (X):</span>
-                            <input type="range" id="sensitivity-slider" min="5" max="45" value="20" class="w-full h-2 bg-slate-200 rounded-lg accent-emerald-600 cursor-pointer" oninput="updateSensitivityLabel(this.value)">
-                            <span id="sensitivity-val" class="text-xs font-extrabold text-emerald-800 bg-emerald-100 px-2.5 py-1 rounded-lg shrink-0">20%</span>
+                            <input type="range" id="sensitivity-slider" min="5" max="45" value="18" class="w-full h-2 bg-slate-200 rounded-lg accent-emerald-600 cursor-pointer" oninput="updateSensitivityLabel(this.value)">
+                            <span id="sensitivity-val" class="text-xs font-extrabold text-emerald-800 bg-emerald-100 px-2.5 py-1 rounded-lg shrink-0">18%</span>
                         </div>
                         <div class="grid grid-cols-3 gap-2">
                             <button onclick="resetHandles()" class="col-span-1 bg-white active:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-bold py-3 rounded-xl min-h-[44px]">
@@ -238,7 +275,7 @@
             </div>
 
             <!-- Sticky Live Score Summary Strip -->
-            <div id="live-score-strip" class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200 grid grid-cols-3 gap-2 text-center sticky top-[60px] z-20">
+            <div id="live-score-strip" class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200 grid grid-cols-3 gap-2 text-center sticky top-[56px] z-20">
                 <div class="bg-slate-50 p-2 rounded-xl border border-slate-200/80">
                     <div class="text-[11px] text-slate-500 font-semibold">Poin Benar</div>
                     <div class="text-lg font-extrabold text-slate-800"><span id="live-raw-score">0</span><span class="text-xs font-medium text-slate-400">/<span id="live-max-score">0</span></span></div>
@@ -397,11 +434,11 @@
                     </li>
                     <li class="flex gap-3">
                         <span class="w-6 h-6 rounded-full bg-emerald-700 text-white font-bold text-xs flex items-center justify-center shrink-0">2</span>
-                        <div><strong>Foto & Kalibrasi Sudut:</strong> Buka tab <strong>Scan HP</strong>, tekan <em>Kamera HP</em>. Geser 4 titik hijau ke sudut luar Tabel 1–10 (termasuk kolom nomor) dan 4 titik biru ke sudut luar Tabel 11–20 dengan bantuan <strong>Kaca Pembesar</strong> di atas layar, lalu klik <strong>Pindai Silangan (X)</strong>.</div>
+                        <div><strong>Foto & Kalibrasi Sudut:</strong> Buka tab <strong>Scan HP</strong>, tekan <em>Kamera HP</em> (bisa miringkan HP ke mode Landscape & nyalakan tombol <strong>Flash</strong>). Gunakan tombol <strong>+</strong> untuk memperbesar foto, lalu paskan 4 titik hijau ke sudut luar Tabel 1–10 dan 4 titik biru ke sudut luar Tabel 11–20.</div>
                     </li>
                     <li class="flex gap-3">
                         <span class="w-6 h-6 rounded-full bg-emerald-700 text-white font-bold text-xs flex items-center justify-center shrink-0">3</span>
-                        <div><strong>Verifikasi & Simpan:</strong> Cek tombol A–E di bawah foto (tap jika ada koreksi), ketik Nama Siswa, lalu tekan <strong>Simpan Nilai ke Rekap</strong>.</div>
+                        <div><strong>Verifikasi & Simpan:</strong> Tekan <strong>Pindai Silangan (X)</strong>, cek tombol A–E di bawah foto (tap jika ada koreksi), ketik Nama Siswa, lalu tekan <strong>Simpan Nilai ke Rekap</strong>.</div>
                     </li>
                 </ol>
             </div>
@@ -425,7 +462,7 @@
 
     <!-- Fixed Mobile Bottom Navigation Tab Bar -->
     <nav class="fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 shadow-[0_-4px_12px_rgba(0,0,0,0.06)] z-30 safe-bottom">
-        <div class="max-w-3xl mx-auto grid grid-cols-4 h-16">
+        <div class="max-w-4xl mx-auto grid grid-cols-4 h-16">
             <button onclick="switchTab('scanner')" id="nav-scanner" class="bottom-nav-btn flex flex-col items-center justify-center gap-1 text-emerald-700 font-extrabold transition">
                 <i data-lucide="scan-line" class="w-5 h-5"></i>
                 <span class="text-[11px]">Scan HP</span>
@@ -489,31 +526,35 @@
             isConfigured: initialConfig.isConfigured,
             detectedAnswers: Array.from({ length: 20 }, () => []),
             gradebook: JSON.parse(localStorage.getItem(STORAGE_KEY_GRADEBOOK) || '[]'),
-            sensitivity: 20
+            sensitivity: 18
         };
 
-        // Canvas & Perspective Handles State
+        // Canvas, Zoom & Perspective Handles State
         let loadedImage = null;
         let canvas = document.getElementById('omr-canvas');
         let ctx = canvas.getContext('2d');
         let loupeCanvas = document.getElementById('loupe-canvas');
         let loupeCtx = loupeCanvas.getContext('2d');
         let activeHandle = null;
+        let canvasZoom = 1.0;
+        let baseDisplayWidth = 360;
+        let baseDisplayHeight = 240;
 
+        // Default handles aligned cleanly to the cropped 16:10 table area
         let grids = [
             // Left Table (No 1-10)
             [
-                { x: 0.105, y: 0.424 },
-                { x: 0.445, y: 0.424 },
-                { x: 0.445, y: 0.904 },
-                { x: 0.105, y: 0.904 }
+                { x: 0.055, y: 0.14 },
+                { x: 0.465, y: 0.14 },
+                { x: 0.465, y: 0.92 },
+                { x: 0.055, y: 0.92 }
             ],
             // Right Table (No 11-20)
             [
-                { x: 0.555, y: 0.424 },
-                { x: 0.895, y: 0.424 },
-                { x: 0.895, y: 0.904 },
-                { x: 0.555, y: 0.904 }
+                { x: 0.535, y: 0.14 },
+                { x: 0.945, y: 0.14 },
+                { x: 0.945, y: 0.92 },
+                { x: 0.535, y: 0.92 }
             ]
         ];
 
@@ -612,13 +653,21 @@
             return { rawScore, maxScore, finalGrade, passed };
         }
 
-        // ==================== FULL-SCREEN CAMERA & IMAGE UPLOAD ====================
+        // ==================== FULL-SCREEN CAMERA, TORCH & AUTO-CROP ====================
         let videoStream = null;
+        let isTorchOn = false;
+
         async function openFullScreenCamera() {
             const modal = document.getElementById('camera-fullscreen-modal');
+            isTorchOn = false;
+            updateTorchUI();
             try {
                 videoStream = await navigator.mediaDevices.getUserMedia({
-                    video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } }
+                    video: {
+                        facingMode: 'environment',
+                        width: { ideal: 1920 },
+                        height: { ideal: 1080 }
+                    }
                 });
                 const video = document.getElementById('camera-video');
                 video.srcObject = videoStream;
@@ -628,29 +677,112 @@
             }
         }
 
+        async function toggleCameraTorch() {
+            if (!videoStream) return;
+            const track = videoStream.getVideoTracks()[0];
+            if (!track) return;
+
+            const capabilities = track.getCapabilities ? track.getCapabilities() : {};
+            if (!capabilities.torch) {
+                showToast('Perangkat/browser ini tidak mendukung lampu flash kamera.', 'error');
+                return;
+            }
+
+            try {
+                isTorchOn = !isTorchOn;
+                await track.applyConstraints({
+                    advanced: [{ torch: isTorchOn }]
+                });
+                updateTorchUI();
+            } catch (err) {
+                isTorchOn = false;
+                updateTorchUI();
+                showToast('Gagal menyalakan lampu flash.', 'error');
+            }
+        }
+
+        function updateTorchUI() {
+            const wrap = document.getElementById('torch-icon-wrap');
+            const label = document.getElementById('torch-label');
+            if (!wrap || !label) return;
+            if (isTorchOn) {
+                wrap.className = 'w-11 h-11 rounded-full bg-amber-400 text-slate-900 flex items-center justify-center shadow-lg transition';
+                label.textContent = 'Flash On';
+                label.className = 'text-[10px] font-extrabold text-amber-300';
+            } else {
+                wrap.className = 'w-11 h-11 rounded-full bg-white/15 text-white flex items-center justify-center transition';
+                label.textContent = 'Flash Off';
+                label.className = 'text-[10px] font-semibold text-white/80';
+            }
+        }
+
         function stopCamera() {
             if (videoStream) {
-                videoStream.getTracks().forEach(track => track.stop());
+                const track = videoStream.getVideoTracks()[0];
+                if (track && isTorchOn) {
+                    try { track.applyConstraints({ advanced: [{ torch: false }] }); } catch (e) {}
+                }
+                videoStream.getTracks().forEach(t => t.stop());
                 videoStream = null;
             }
+            isTorchOn = false;
             document.getElementById('camera-fullscreen-modal').classList.add('hidden');
         }
 
         function capturePhoto() {
             const video = document.getElementById('camera-video');
+            const guide = document.getElementById('camera-crop-guide');
+            if (!video.videoWidth || !video.videoHeight) return;
+
+            // Compute exact crop box matching the visual dashed frame on screen!
+            const vRect = video.getBoundingClientRect();
+            const gRect = guide.getBoundingClientRect();
+
+            // Account for object-cover scaling of the video element
+            const videoAspect = video.videoWidth / video.videoHeight;
+            const elemAspect = vRect.width / vRect.height;
+
+            let renderW, renderH, offsetX, offsetY;
+            if (videoAspect > elemAspect) {
+                renderH = vRect.height;
+                renderW = renderH * videoAspect;
+                offsetX = (vRect.width - renderW) / 2;
+                offsetY = 0;
+            } else {
+                renderW = vRect.width;
+                renderH = renderW / videoAspect;
+                offsetX = 0;
+                offsetY = (vRect.height - renderH) / 2;
+            }
+
+            const scaleX = video.videoWidth / renderW;
+            const scaleY = video.videoHeight / renderH;
+
+            let cropX = Math.max(0, Math.round(((gRect.left - vRect.left) - offsetX) * scaleX));
+            let cropY = Math.max(0, Math.round(((gRect.top - vRect.top) - offsetY) * scaleY));
+            let cropW = Math.min(video.videoWidth - cropX, Math.round(gRect.width * scaleX));
+            let cropH = Math.min(video.videoHeight - cropY, Math.round(gRect.height * scaleY));
+
+            if (cropW < 100 || cropH < 100) {
+                cropX = 0; cropY = 0;
+                cropW = video.videoWidth;
+                cropH = video.videoHeight;
+            }
+
             const tempCanvas = document.createElement('canvas');
-            tempCanvas.width = video.videoWidth;
-            tempCanvas.height = video.videoHeight;
-            tempCanvas.getContext('2d').drawImage(video, 0, 0);
+            tempCanvas.width = cropW;
+            tempCanvas.height = cropH;
+            tempCanvas.getContext('2d').drawImage(video, cropX, cropY, cropW, cropH, 0, 0, cropW, cropH);
 
             const img = new Image();
             img.onload = function() {
                 loadedImage = img;
                 stopCamera();
+                resetHandles();
                 initCanvasWithImage();
-                showToast('Foto LJK berhasil diambil! Sesuaikan 8 titik sudut lalu Pindai.');
+                showToast('Foto terpotong rapi sesuai bingkai! Paskan 8 titik sudut lalu Pindai.');
             };
-            img.src = tempCanvas.toDataURL('image/jpeg', 0.94);
+            img.src = tempCanvas.toDataURL('image/jpeg', 0.95);
         }
 
         function handleImageUpload(event) {
@@ -662,7 +794,7 @@
                 img.onload = function() {
                     loadedImage = img;
                     initCanvasWithImage();
-                    showToast('Foto LJK berhasil dimuat!');
+                    showToast('Foto LJK berhasil dimuat! Gunakan tombol + untuk memperbesar.');
                 };
                 img.src = e.target.result;
             };
@@ -685,34 +817,16 @@
 
             const demoCanvas = document.createElement('canvas');
             demoCanvas.width = 1000;
-            demoCanvas.height = 750;
+            demoCanvas.height = 625;
             const dctx = demoCanvas.getContext('2d');
 
             dctx.fillStyle = '#ffffff';
-            dctx.fillRect(0, 0, 1000, 750);
+            dctx.fillRect(0, 0, 1000, 625);
 
             dctx.fillStyle = '#0f172a';
-            dctx.font = 'bold 20px Inter, sans-serif';
-            dctx.textAlign = 'center';
-            dctx.fillText('LEMBAR JAWABAN', 500, 48);
-            dctx.font = 'bold 16px Inter, sans-serif';
-            dctx.fillText('ASESMEN SUMATIF AKHIR SEMESTER (ASAS) GANJIL', 500, 74);
-            dctx.font = 'bold 14px Inter, sans-serif';
-            dctx.fillText('MIS TANBIHUL ATHFAL TAHUN AJARAN 2026/2027', 500, 98);
-
-            dctx.strokeStyle = '#0f172a';
-            dctx.lineWidth = 2;
-            dctx.strokeRect(780, 32, 95, 78);
-            dctx.font = '12px Inter, sans-serif';
-            dctx.fillText('NILAI', 827, 50);
-
             dctx.textAlign = 'left';
-            dctx.font = 'bold 14px Inter, sans-serif';
-            dctx.fillText(`Mata Pelajaran : ${state.subject || 'SKI 6'}`, 80, 165);
-            dctx.fillText('Nama Lengkap : Ahmad Fauzan (Demo)', 500, 165);
-            dctx.fillText('Ruangan           : 01', 80, 200);
-            dctx.fillText('Kelas               : 6', 500, 200);
-            dctx.fillText('I. Pilihan Ganda Kompleks', 80, 265);
+            dctx.font = 'bold 18px Inter, sans-serif';
+            dctx.fillText('I. Pilihan Ganda Kompleks (Contoh Simulasi)', 55, 52);
 
             const sampleCrosses = [
                 ['A','C','E'], ['A','C'], ['B','C'], ['A','E'], ['B','D'],
@@ -727,7 +841,7 @@
                 const rowH = height / rows;
                 const colW = width / cols;
 
-                dctx.strokeStyle = '#cbd5e1';
+                dctx.strokeStyle = '#94a3b8';
                 dctx.lineWidth = 1.5;
                 dctx.textAlign = 'center';
                 dctx.textBaseline = 'middle';
@@ -741,21 +855,21 @@
 
                         if (c === 0) {
                             dctx.fillStyle = '#0f172a';
-                            dctx.font = 'bold 14px Inter, sans-serif';
+                            dctx.font = 'bold 15px Inter, sans-serif';
                             dctx.fillText(`${qIdx + 1}.`, cx + colW / 2, cy + rowH / 2);
                         } else {
                             const letter = OPTIONS[c - 1];
                             dctx.fillStyle = '#334155';
-                            dctx.font = '14px Inter, sans-serif';
+                            dctx.font = '15px Inter, sans-serif';
                             dctx.fillText(letter, cx + colW / 2, cy + rowH / 2);
 
                             if (sampleCrosses[qIdx].includes(letter)) {
                                 dctx.save();
                                 dctx.strokeStyle = '#1e293b';
-                                dctx.lineWidth = 2.6;
+                                dctx.lineWidth = 2.8;
                                 dctx.lineCap = 'round';
-                                const padX = colW * 0.24;
-                                const padY = rowH * 0.22;
+                                const padX = colW * 0.22;
+                                const padY = rowH * 0.20;
                                 dctx.beginPath();
                                 dctx.moveTo(cx + padX, cy + padY);
                                 dctx.lineTo(cx + colW - padX, cy + rowH - padY);
@@ -769,8 +883,8 @@
                 }
             }
 
-            drawTableBlock(105, 318, 340, 360, 1);
-            drawTableBlock(555, 318, 340, 360, 11);
+            drawTableBlock(55, 88, 410, 487, 1);
+            drawTableBlock(535, 88, 410, 487, 11);
 
             const img = new Image();
             img.onload = function() {
@@ -786,31 +900,64 @@
         function resetHandles() {
             grids = [
                 [
-                    { x: 0.105, y: 0.424 },
-                    { x: 0.445, y: 0.424 },
-                    { x: 0.445, y: 0.904 },
-                    { x: 0.105, y: 0.904 }
+                    { x: 0.055, y: 0.14 },
+                    { x: 0.465, y: 0.14 },
+                    { x: 0.465, y: 0.92 },
+                    { x: 0.055, y: 0.92 }
                 ],
                 [
-                    { x: 0.555, y: 0.424 },
-                    { x: 0.895, y: 0.424 },
-                    { x: 0.895, y: 0.904 },
-                    { x: 0.555, y: 0.904 }
+                    { x: 0.535, y: 0.14 },
+                    { x: 0.945, y: 0.14 },
+                    { x: 0.945, y: 0.92 },
+                    { x: 0.535, y: 0.92 }
                 ]
             ];
             if (loadedImage) drawOverlay();
         }
 
+        // ==================== CANVAS ZOOM & DISPLAY SCALING ====================
         function initCanvasWithImage() {
             document.getElementById('empty-canvas-placeholder').classList.add('hidden');
             document.getElementById('canvas-workspace').classList.remove('hidden');
 
-            const maxW = 900;
+            const maxW = 1100;
             const scale = loadedImage.width > maxW ? maxW / loadedImage.width : 1;
             canvas.width = Math.round(loadedImage.width * scale);
             canvas.height = Math.round(loadedImage.height * scale);
 
+            const viewport = document.getElementById('canvas-scroll-viewport');
+            const availW = Math.max(300, viewport.clientWidth || 360);
+            const aspect = canvas.height / canvas.width;
+
+            baseDisplayWidth = availW;
+            baseDisplayHeight = Math.round(availW * aspect);
+            canvasZoom = 1.0;
+            applyCanvasZoomSize();
             drawOverlay();
+        }
+
+        function adjustCanvasZoom(delta) {
+            if (!loadedImage) return;
+            canvasZoom = Math.max(1.0, Math.min(3.2, Number((canvasZoom + delta).toFixed(2))));
+            applyCanvasZoomSize();
+            drawOverlay();
+        }
+
+        function resetCanvasZoom() {
+            if (!loadedImage) return;
+            canvasZoom = 1.0;
+            applyCanvasZoomSize();
+            const viewport = document.getElementById('canvas-scroll-viewport');
+            viewport.scrollTo({ top: 0, left: 0, behavior: 'smooth' });
+            drawOverlay();
+        }
+
+        function applyCanvasZoomSize() {
+            const w = Math.round(baseDisplayWidth * canvasZoom);
+            const h = Math.round(baseDisplayHeight * canvasZoom);
+            canvas.style.width = `${w}px`;
+            canvas.style.height = `${h}px`;
+            document.getElementById('zoom-level-label').textContent = `${canvasZoom.toFixed(1)}x`;
         }
 
         function lerpQuad(quad, u, v) {
@@ -829,9 +976,12 @@
             ctx.clearRect(0, 0, canvas.width, canvas.height);
             ctx.drawImage(loadedImage, 0, 0, canvas.width, canvas.height);
 
+            // Scale line widths & handle sizes inversely with zoom so zoomed-in view stays razor-sharp
+            const invZoom = 1 / Math.max(1, canvasZoom * 0.75);
+
             const gridColors = [
-                { stroke: '#10b981', fill: 'rgba(16, 185, 129, 0.10)' },
-                { stroke: '#3b82f6', fill: 'rgba(59, 130, 246, 0.10)' }
+                { stroke: '#10b981', fill: 'rgba(16, 185, 129, 0.08)' },
+                { stroke: '#3b82f6', fill: 'rgba(59, 130, 246, 0.08)' }
             ];
 
             grids.forEach((quad, gIdx) => {
@@ -847,14 +997,14 @@
                 ctx.closePath();
                 ctx.fillStyle = style.fill;
                 ctx.fill();
-                ctx.lineWidth = 2.5;
+                ctx.lineWidth = Math.max(1.5, 2.8 * invZoom);
                 ctx.strokeStyle = style.stroke;
                 ctx.stroke();
 
-                // Mesh lines
-                ctx.lineWidth = 1;
+                // Mesh lines (6 columns: No, A, B, C, D, E)
+                ctx.lineWidth = Math.max(0.8, 1.2 * invZoom);
                 ctx.strokeStyle = style.stroke;
-                ctx.globalAlpha = 0.65;
+                ctx.globalAlpha = 0.72;
 
                 for (let r = 1; r < 10; r++) {
                     const v = r / 10;
@@ -896,9 +1046,9 @@
                             ctx.lineTo(cBR.x, cBR.y);
                             ctx.lineTo(cBL.x, cBL.y);
                             ctx.closePath();
-                            ctx.fillStyle = isCorrect ? 'rgba(16, 185, 129, 0.45)' : 'rgba(239, 68, 68, 0.45)';
+                            ctx.fillStyle = isCorrect ? 'rgba(16, 185, 129, 0.42)' : 'rgba(239, 68, 68, 0.42)';
                             ctx.fill();
-                            ctx.lineWidth = 2;
+                            ctx.lineWidth = Math.max(1.5, 2.2 * invZoom);
                             ctx.strokeStyle = isCorrect ? '#059669' : '#dc2626';
                             ctx.stroke();
                             ctx.restore();
@@ -906,25 +1056,29 @@
                     }
                 }
 
-                // Draw Large Mobile-Friendly Corner Handles
+                // Draw Corner Handles
+                const rOuter = Math.max(12, 20 * invZoom);
+                const rInner = Math.max(8, 13 * invZoom);
+                const rDot = Math.max(2.5, 4 * invZoom);
+
                 pts.forEach((pt, hIdx) => {
                     const isDraggingThis = activeHandle && activeHandle.grid === gIdx && activeHandle.index === hIdx;
                     ctx.save();
                     ctx.beginPath();
-                    ctx.arc(pt.x, pt.y, isDraggingThis ? 24 : 18, 0, Math.PI * 2);
+                    ctx.arc(pt.x, pt.y, isDraggingThis ? rOuter * 1.3 : rOuter, 0, Math.PI * 2);
                     ctx.fillStyle = gIdx === 0 ? 'rgba(16, 185, 129, 0.25)' : 'rgba(59, 130, 246, 0.25)';
                     ctx.fill();
 
                     ctx.beginPath();
-                    ctx.arc(pt.x, pt.y, 12, 0, Math.PI * 2);
+                    ctx.arc(pt.x, pt.y, rInner, 0, Math.PI * 2);
                     ctx.fillStyle = '#ffffff';
                     ctx.fill();
-                    ctx.lineWidth = 3.5;
+                    ctx.lineWidth = Math.max(2, 3.5 * invZoom);
                     ctx.strokeStyle = style.stroke;
                     ctx.stroke();
 
                     ctx.beginPath();
-                    ctx.arc(pt.x, pt.y, 4, 0, Math.PI * 2);
+                    ctx.arc(pt.x, pt.y, rDot, 0, Math.PI * 2);
                     ctx.fillStyle = style.stroke;
                     ctx.fill();
                     ctx.restore();
@@ -932,7 +1086,7 @@
             });
         }
 
-        // ==================== MAGNIFIER LOUPE & TOUCH DRAG (NON-BLOCKING SCROLL) ====================
+        // ==================== MAGNIFIER LOUPE & TOUCH DRAG ====================
         function updateMagnifierLoupe(normX, normY, gridIdx) {
             if (!loadedImage) return;
             const loupeDiv = document.getElementById('magnifier-loupe');
@@ -944,7 +1098,7 @@
 
             const srcX = normX * canvas.width;
             const srcY = normY * canvas.height;
-            const zoomSize = 64;
+            const zoomSize = 72;
 
             loupeCtx.clearRect(0, 0, 128, 128);
             loupeCtx.fillStyle = '#0f172a';
@@ -981,9 +1135,15 @@
         function setupCanvasEvents() {
             const startDrag = (e) => {
                 if (!loadedImage) return;
+                // Ignore multi-finger pinch gestures so native pinch-zoom works smoothly
+                if (e.touches && e.touches.length > 1) {
+                    activeHandle = null;
+                    hideMagnifierLoupe();
+                    return;
+                }
+
                 const pos = getCanvasCoords(e);
-                // Hit radius in pixels (~30px touch target) so touching away from corners allows normal page scrolling
-                const hitRadiusPx = 32;
+                const hitRadiusPx = 30;
                 let minDistPx = hitRadiusPx;
                 activeHandle = null;
 
@@ -999,7 +1159,6 @@
                     });
                 });
 
-                // Only prevent default scrolling if user actually grabbed one of the 8 corner handles
                 if (activeHandle) {
                     if (e.cancelable) e.preventDefault();
                     drawOverlay();
@@ -1010,11 +1169,16 @@
 
             const moveDrag = (e) => {
                 if (!activeHandle) return;
+                if (e.touches && e.touches.length > 1) {
+                    activeHandle = null;
+                    hideMagnifierLoupe();
+                    return;
+                }
                 if (e.cancelable) e.preventDefault();
                 const pos = getCanvasCoords(e);
                 const newPt = {
-                    x: Math.max(0.01, Math.min(0.99, pos.x)),
-                    y: Math.max(0.01, Math.min(0.99, pos.y))
+                    x: Math.max(0.005, Math.min(0.995, pos.x)),
+                    y: Math.max(0.005, Math.min(0.995, pos.y))
                 };
                 grids[activeHandle.grid][activeHandle.index] = newPt;
                 drawOverlay();
@@ -1043,15 +1207,15 @@
             document.getElementById('sensitivity-val').textContent = `${val}%`;
         }
 
-        // ==================== ENHANCED COMPUTER VISION: ADAPTIVE + DIAGONAL 'X' DETECTION ====================
-        function getPixelLuminance(data, W, H, normX, normY) {
+        // ==================== HIGH-PRECISION 'X' CROSS DETECTION ====================
+        function getInkIntensity(data, W, H, normX, normY) {
             const px = Math.min(W - 1, Math.max(0, Math.round(normX * W)));
             const py = Math.min(H - 1, Math.max(0, Math.round(normY * H)));
             const idx = (py * W + px) * 4;
-            // Use minimum of RGB and perceived luminance so blue/black/red ink all register strongly
+            // Weight minimum RGB channel heavily so blue/black/purple ballpoint & pencil strokes stand out
             const lum = 0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2];
-            const minChannel = Math.min(data[idx], data[idx + 1], data[idx + 2]);
-            return (lum * 0.7 + minChannel * 0.3);
+            const minCh = Math.min(data[idx], data[idx + 1], data[idx + 2]);
+            return (lum * 0.55 + minCh * 0.45);
         }
 
         function runOMRDetection(autoScroll = true) {
@@ -1061,8 +1225,7 @@
             }
 
             const pCanvas = document.getElementById('proc-canvas');
-            // Normalize processing resolution for consistent stroke sampling
-            const procMaxW = 1200;
+            const procMaxW = 1400;
             const scale = loadedImage.width > procMaxW ? procMaxW / loadedImage.width : 1;
             pCanvas.width = Math.round(loadedImage.width * scale);
             pCanvas.height = Math.round(loadedImage.height * scale);
@@ -1080,81 +1243,77 @@
 
                 for (let r = 0; r < 10; r++) {
                     const qIdx = gIdx * 10 + r;
+                    const cellStats = [];
 
-                    // Step 1: Estimate local white-paper brightness across this row (eliminates shadows & uneven lighting)
-                    const rowLums = [];
-                    for (let su = 0.18; su <= 0.98; su += 0.02) {
-                        for (let sv = 0.25; sv <= 0.75; sv += 0.25) {
-                            const pt = lerpQuad(quad, su, (r + sv) / 10);
-                            rowLums.push(getPixelLuminance(data, W, H, pt.x, pt.y));
-                        }
-                    }
-                    rowLums.sort((a, b) => a - b);
-                    // 78th percentile represents clean white paper background in this specific row
-                    const paperWhite = rowLums[Math.floor(rowLums.length * 0.78)] || 220;
-                    // Ink threshold relative to local paper brightness (handles pen, pencil, and shadows)
-                    const inkDropThreshold = Math.max(24, paperWhite * 0.20);
-
-                    const cellMetrics = [];
-
-                    // Step 2: Analyze each option cell (A, B, C, D, E) using 4 diagonal quadrants + outer arms
-                    // Printed letters (A-E) sit dead-center, whereas an 'X' extends into all 4 diagonal quadrants!
+                    // Analyze each option cell (c = 1..5 -> A, B, C, D, E)
                     for (let c = 1; c < 6; c++) {
-                        let outerInkScore = 0;
-                        let totalSamples = 0;
-                        const quadHits = [0, 0, 0, 0]; // TL, TR, BL, BR quadrants
-
+                        const samples = [];
                         const steps = 16;
+
+                        // Sample strictly inside 20%..80% of cell so printed grid border lines NEVER pollute detection
                         for (let sy = 0; sy < steps; sy++) {
                             for (let sx = 0; sx < steps; sx++) {
-                                // Stay inside 14%..86% of cell to avoid cell grid borders
-                                const relU = 0.14 + (sx / (steps - 1)) * 0.72;
-                                const relV = 0.14 + (sy / (steps - 1)) * 0.72;
-
-                                const distFromCenter = Math.hypot(relU - 0.5, relV - 0.5);
-                                const isCenterLetterZone = distFromCenter < 0.16;
+                                const relU = 0.20 + (sx / (steps - 1)) * 0.60;
+                                const relV = 0.20 + (sy / (steps - 1)) * 0.60;
 
                                 const u = (c + relU) / 6;
                                 const v = (r + relV) / 10;
                                 const pt = lerpQuad(quad, u, v);
-                                const lum = getPixelLuminance(data, W, H, pt.x, pt.y);
-                                const darknessDrop = paperWhite - lum;
+                                const val = getInkIntensity(data, W, H, pt.x, pt.y);
 
-                                if (!isCenterLetterZone) {
-                                    totalSamples++;
-                                    if (darknessDrop > inkDropThreshold) {
-                                        outerInkScore += 1;
-                                        const qBit = (relV >= 0.5 ? 2 : 0) + (relU >= 0.5 ? 1 : 0);
-                                        quadHits[qBit]++;
-                                    }
-                                }
+                                const distCenter = Math.hypot(relU - 0.5, relV - 0.5);
+                                const isOuterRing = distCenter >= 0.14;
+                                const qBit = (relV >= 0.5 ? 2 : 0) + (relU >= 0.5 ? 1 : 0);
+
+                                samples.push({ val, isOuterRing, qBit });
                             }
                         }
 
-                        const outerDensity = (outerInkScore / Math.max(1, totalSamples)) * 100;
-                        const activeQuadrants = quadHits.filter(h => h >= 2).length;
-                        // Bonus weight when strokes appear across 3 or 4 diagonal arms (true 'X' shape)
-                        const crossShapeScore = outerDensity * (activeQuadrants >= 3 ? 1.25 : (activeQuadrants === 2 ? 0.85 : 0.45));
+                        // Cell-local white background = 82nd percentile of brightness inside this very cell
+                        const sortedVals = samples.map(s => s.val).sort((a, b) => a - b);
+                        const localPaperWhite = sortedVals[Math.floor(sortedVals.length * 0.82)] || 215;
+                        const inkCutoff = Math.max(18, localPaperWhite * 0.16);
 
-                        cellMetrics.push({
+                        let outerDarkSum = 0;
+                        let outerCount = 0;
+                        const quadHits = [0, 0, 0, 0];
+
+                        samples.forEach(s => {
+                            if (s.isOuterRing) {
+                                outerCount++;
+                                const drop = localPaperWhite - s.val;
+                                if (drop > inkCutoff) {
+                                    // Weight darker strokes higher than faint smudges
+                                    outerDarkSum += Math.min(2.5, drop / inkCutoff);
+                                    quadHits[s.qBit]++;
+                                }
+                            }
+                        });
+
+                        const outerScore = (outerDarkSum / Math.max(1, outerCount)) * 100;
+                        const activeQuads = quadHits.filter(h => h >= 2).length;
+                        // True 'X' crosses at least 3 of the 4 diagonal corners of the cell
+                        const weightedScore = outerScore * (activeQuads >= 3 ? 1.3 : (activeQuads === 2 ? 0.85 : 0.35));
+
+                        cellStats.push({
                             letter: OPTIONS[c - 1],
-                            outerDensity,
-                            activeQuadrants,
-                            score: crossShapeScore
+                            outerScore,
+                            activeQuads,
+                            weightedScore
                         });
                     }
 
-                    // Step 3: Row-relative baseline (the 2 lowest-scoring cells in a row are guaranteed uncrossed)
-                    const sortedScores = [...cellMetrics].map(m => m.score).sort((a, b) => a - b);
-                    const rowBaseline = (sortedScores[0] + sortedScores[1]) / 2;
+                    // Compare against the 2 cleanest (uncrossed) cells in this row
+                    const sortedRow = [...cellStats].map(s => s.weightedScore).sort((a, b) => a - b);
+                    const emptyCellFloor = (sortedRow[0] + sortedRow[1]) / 2;
 
-                    // Sensitivity slider (5%..45%, default 20%) maps cleanly to required ink spike above empty cells
-                    const requiredSpike = 3.5 + (state.sensitivity * 0.38);
+                    // Sensitivity slider (default 18%) controls excess ink required over empty cells
+                    const thresholdMargin = 3.0 + (state.sensitivity * 0.42);
 
                     const selected = [];
-                    cellMetrics.forEach(item => {
-                        const spike = item.score - rowBaseline;
-                        if (spike > requiredSpike && item.activeQuadrants >= 2 && item.outerDensity > 4.5) {
+                    cellStats.forEach(item => {
+                        const excess = item.weightedScore - emptyCellFloor;
+                        if (excess > thresholdMargin && item.activeQuads >= 2 && item.outerScore > 4.0) {
                             selected.push(item.letter);
                         }
                     });
