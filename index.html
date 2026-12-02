@@ -296,14 +296,17 @@
             <div id="verification-section" class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden scroll-mt-32">
                 <div class="p-3.5 border-b border-slate-100 flex items-center justify-between bg-slate-50">
                     <div>
-                        <h2 class="font-bold text-slate-800 text-sm">Verifikasi Hasil (Tap 1x untuk Ubah)</h2>
-                        <div class="flex flex-wrap items-center gap-2.5 mt-1 text-[11px] text-slate-600">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <h2 class="font-bold text-slate-800 text-sm">Verifikasi Hasil (Tap 1x untuk Ubah)</h2>
+                            <span id="verification-mode-pill" class="text-[10px] font-extrabold px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800">Mode: Jawaban Acak (+1/-1)</span>
+                        </div>
+                        <div id="verification-legend" class="flex flex-wrap items-center gap-2.5 mt-1 text-[11px] text-slate-600">
                             <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded bg-emerald-600 inline-block"></span> Benar (+1)</span>
                             <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded bg-red-500 inline-block"></span> Salah (-1)</span>
                             <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded border-2 border-emerald-500 inline-block"></span> Kunci</span>
                         </div>
                     </div>
-                    <button onclick="clearDetectedAnswers()" class="text-xs font-bold text-red-600 bg-red-50 px-3 py-2 rounded-xl min-h-[36px]">
+                    <button onclick="clearDetectedAnswers()" class="text-xs font-bold text-red-600 bg-red-50 px-3 py-2 rounded-xl min-h-[36px] shrink-0">
                         Reset
                     </button>
                 </div>
@@ -332,7 +335,7 @@
                 <div class="flex items-start justify-between gap-2">
                     <div>
                         <h2 class="text-base font-extrabold text-slate-800">Pengaturan Mapel & Kunci Jawaban</h2>
-                        <p class="text-xs text-slate-500 mt-0.5">Isi nama mata pelajaran beserta tingkat kelas (misal: <strong>SKI 6</strong>), KKM, lalu tandai kunci (A–E) dan klik <strong>Simpan</strong>.</p>
+                        <p class="text-xs text-slate-500 mt-0.5">Isi nama mata pelajaran (misal: <strong>SKI 6</strong>), pilih aturan hitung nilai, tandai kunci (A–E), lalu klik <strong>Simpan</strong>.</p>
                     </div>
                     <span id="key-saved-badge" class="shrink-0 text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800">
                         Tersimpan
@@ -348,6 +351,34 @@
                     <div>
                         <label class="block text-xs font-bold text-slate-700 mb-1">KKM</label>
                         <input type="number" id="config-kkm" value="75" min="0" max="100" oninput="markKeyDirty()" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 outline-none bg-white font-semibold text-center">
+                    </div>
+                </div>
+
+                <!-- Scoring Mode Selector -->
+                <div class="bg-slate-50 p-3.5 rounded-2xl border border-slate-200 space-y-2.5">
+                    <label class="block text-xs font-bold text-slate-700">Aturan Hitung Nilai (Mode Penskoran):</label>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <button type="button" id="btn-mode-penalty" onclick="selectScoringMode('penalty')"
+                            class="text-left p-3 rounded-xl border-2 border-emerald-600 bg-emerald-50 transition">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-extrabold text-emerald-900">Jawaban Acak (Penalti +1 / -1)</span>
+                                <span id="check-mode-penalty" class="w-4 h-4 rounded-full bg-emerald-600 text-white flex items-center justify-center text-[10px]">✓</span>
+                            </div>
+                            <p class="text-[11px] text-slate-600 mt-1 leading-snug">
+                                Untuk soal yang jumlah jawabannya tidak diberitahukan. Benar <strong>+1</strong>, salah <strong>-1</strong> (min. 0), silang 5 opsi = gugur.
+                            </p>
+                        </button>
+
+                        <button type="button" id="btn-mode-fixed" onclick="selectScoringMode('fixed')"
+                            class="text-left p-3 rounded-xl border-2 border-slate-200 bg-white transition">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-extrabold text-slate-800">Jumlah Pasti (Tanpa Minus)</span>
+                                <span id="check-mode-fixed" class="hidden w-4 h-4 rounded-full bg-emerald-600 text-white flex items-center justify-center text-[10px]">✓</span>
+                            </div>
+                            <p class="text-[11px] text-slate-600 mt-1 leading-snug">
+                                Untuk soal dengan instruksi pasti (misal: <em>"Pilih 2 jawaban!"</em>). Benar <strong>+1</strong> tanpa minus; menyilang melebihi jumlah kunci = <strong>0 (gugur)</strong>.
+                            </p>
+                        </button>
                     </div>
                 </div>
 
@@ -429,7 +460,7 @@
                 <ol class="space-y-3 text-xs sm:text-sm text-slate-700">
                     <li class="flex gap-3">
                         <span class="w-6 h-6 rounded-full bg-emerald-700 text-white font-bold text-xs flex items-center justify-center shrink-0">1</span>
-                        <div><strong>Atur Mapel & Kunci:</strong> Buka tab <strong>Kunci</strong> di bawah, ketik nama mata pelajaran beserta kelasnya (misal: <em>SKI 6</em>), tandai huruf kunci jawaban (A–E), lalu tekan <strong>Simpan Kunci Jawaban</strong>.</div>
+                        <div><strong>Atur Mapel & Kunci:</strong> Buka tab <strong>Kunci</strong> di bawah, ketik nama mata pelajaran (misal: <em>SKI 6</em>), pilih aturan hitung nilai, tandai huruf kunci jawaban (A–E), lalu tekan <strong>Simpan Kunci Jawaban</strong>.</div>
                     </li>
                     <li class="flex gap-3">
                         <span class="w-6 h-6 rounded-full bg-emerald-700 text-white font-bold text-xs flex items-center justify-center shrink-0">2</span>
@@ -442,18 +473,24 @@
                 </ol>
             </div>
 
-            <div class="bg-emerald-900 text-white rounded-2xl p-5 shadow-sm space-y-2.5">
+            <div class="bg-emerald-900 text-white rounded-2xl p-5 shadow-sm space-y-3">
                 <h3 class="text-sm font-extrabold flex items-center gap-2 text-emerald-300">
                     <i data-lucide="calculator" class="w-4 h-4"></i>
-                    Rumus Penskoran Parsial / Penalti
+                    Pilihan Rumus Penskoran
                 </h3>
-                <ul class="text-xs text-emerald-100 space-y-1.5 leading-relaxed">
-                    <li>• Setiap pilihan <strong>Benar</strong> mendapat <strong>+1 poin</strong>.</li>
-                    <li>• Setiap pilihan <strong>Salah</strong> dikurangi <strong>-1 poin</strong>.</li>
-                    <li>• Skor minimal tiap nomor adalah <strong>0</strong> (tidak pernah minus).</li>
-                    <li>• Jika siswa menyilang <strong>semua 5 opsi (A, B, C, D, E)</strong> pada satu nomor, nomor tersebut otomatis <strong>Gugur (0 poin)</strong>.</li>
-                    <li>• <strong>Nilai Akhir</strong> = (Total Poin Siswa ÷ Skor Maksimal) × 100.</li>
-                </ul>
+                <div class="text-xs text-emerald-100 space-y-2 leading-relaxed">
+                    <div>
+                        <strong class="text-white block">1. Jawaban Acak (Penalti +1 / -1):</strong>
+                        <p>• Cocok untuk soal yang tidak menyebutkan berapa jumlah jawaban benarnya.</p>
+                        <p>• Benar mendapat <strong>+1</strong>, salah dikurangi <strong>-1</strong> (skor tiap nomor minimal <strong>0</strong>). Menyilang semua 5 opsi = <strong>Gugur (0 poin)</strong>.</p>
+                    </div>
+                    <div class="pt-1 border-t border-emerald-800">
+                        <strong class="text-white block">2. Jumlah Pasti (Tanpa Minus):</strong>
+                        <p>• Cocok untuk soal dengan instruksi pasti (misal: <em>"Pilihlah 2 jawaban yang benar!"</em>).</p>
+                        <p>• Setiap jawaban benar mendapat <strong>+1 poin</strong> tanpa pengurangan minus. Namun jika menyilang <strong>melebihi jumlah kunci</strong> pada nomor tersebut (misal kunci 2 tapi siswa silang 3), nomor tersebut otomatis <strong>Gugur (0 poin)</strong>.</p>
+                    </div>
+                    <p class="pt-1 text-emerald-200 font-semibold">• Nilai Akhir = (Total Poin Siswa ÷ Skor Maksimal) × 100.</p>
+                </div>
             </div>
         </section>
 
@@ -502,6 +539,7 @@
                         return {
                             subject: parsed.subject || '',
                             kkm: typeof parsed.kkm === 'number' ? parsed.kkm : 75,
+                            scoringMode: parsed.scoringMode === 'fixed' ? 'fixed' : 'penalty',
                             answerKeys: parsed.answerKeys,
                             isConfigured: true
                         };
@@ -511,6 +549,7 @@
             return {
                 subject: '',
                 kkm: 75,
+                scoringMode: 'penalty',
                 answerKeys: Array.from({ length: 20 }, () => []),
                 isConfigured: false
             };
@@ -521,6 +560,7 @@
         let state = {
             subject: initialConfig.subject,
             kkm: initialConfig.kkm,
+            scoringMode: initialConfig.scoringMode, // 'penalty' (Acak +1/-1) or 'fixed' (Jumlah Pasti, Tanpa Minus)
             answerKeys: initialConfig.answerKeys,
             isConfigured: initialConfig.isConfigured,
             detectedAnswers: Array.from({ length: 20 }, () => []),
@@ -572,6 +612,43 @@
             document.getElementById('config-kkm').value = state.kkm;
             document.getElementById('header-preset-name').textContent = state.subject ? state.subject : 'Belum Diatur';
 
+            // Update Scoring Mode UI in Tab Kunci & Verification Header
+            const isFixed = state.scoringMode === 'fixed';
+            const btnPenalty = document.getElementById('btn-mode-penalty');
+            const btnFixed = document.getElementById('btn-mode-fixed');
+            const checkPenalty = document.getElementById('check-mode-penalty');
+            const checkFixed = document.getElementById('check-mode-fixed');
+
+            if (isFixed) {
+                btnFixed.className = 'text-left p-3 rounded-xl border-2 border-emerald-600 bg-emerald-50 transition';
+                btnPenalty.className = 'text-left p-3 rounded-xl border-2 border-slate-200 bg-white transition';
+                checkFixed.classList.remove('hidden');
+                checkPenalty.classList.add('hidden');
+            } else {
+                btnPenalty.className = 'text-left p-3 rounded-xl border-2 border-emerald-600 bg-emerald-50 transition';
+                btnFixed.className = 'text-left p-3 rounded-xl border-2 border-slate-200 bg-white transition';
+                checkPenalty.classList.remove('hidden');
+                checkFixed.classList.add('hidden');
+            }
+
+            const modePill = document.getElementById('verification-mode-pill');
+            const legend = document.getElementById('verification-legend');
+            if (isFixed) {
+                modePill.textContent = 'Mode: Jumlah Pasti (Tanpa Minus)';
+                legend.innerHTML = `
+                    <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded bg-emerald-600 inline-block"></span> Benar (+1)</span>
+                    <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded bg-red-500 inline-block"></span> Salah (0)</span>
+                    <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded border-2 border-emerald-500 inline-block"></span> Kunci</span>
+                `;
+            } else {
+                modePill.textContent = 'Mode: Jawaban Acak (+1/-1)';
+                legend.innerHTML = `
+                    <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded bg-emerald-600 inline-block"></span> Benar (+1)</span>
+                    <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded bg-red-500 inline-block"></span> Salah (-1)</span>
+                    <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded border-2 border-emerald-500 inline-block"></span> Kunci</span>
+                `;
+            }
+
             const banner = document.getElementById('unconfigured-key-banner');
             const hasAnyKey = state.answerKeys.some(k => k.length > 0);
             if (!state.subject || !hasAnyKey) {
@@ -579,6 +656,14 @@
             } else {
                 banner.classList.add('hidden');
             }
+        }
+
+        function selectScoringMode(mode) {
+            state.scoringMode = mode === 'fixed' ? 'fixed' : 'penalty';
+            markKeyDirty();
+            syncConfigUI();
+            renderVerificationList();
+            updateLiveScoreDisplay();
         }
 
         function scrollToVerification() {
@@ -621,15 +706,25 @@
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
-        // ==================== PENALTY SCORING ENGINE ====================
+        // ==================== DUAL SCORING ENGINE ====================
         function getMaxPossibleScore() {
             return state.answerKeys.reduce((sum, keyArr) => sum + keyArr.length, 0);
+        }
+
+        function isQuestionDisqualified(studentArr, keyArr) {
+            if (!studentArr || studentArr.length === 0 || !keyArr || keyArr.length === 0) return false;
+            if (state.scoringMode === 'fixed') {
+                // In fixed-count mode, crossing MORE options than the required key count violates instruction -> 0 pts
+                return studentArr.length > keyArr.length;
+            }
+            // In random/penalty mode, crossing all 5 options -> 0 pts
+            return studentArr.length >= 5;
         }
 
         function calculateQuestionScore(studentArr, keyArr) {
             if (!studentArr || studentArr.length === 0) return 0;
             if (!keyArr || keyArr.length === 0) return 0;
-            if (studentArr.length >= 5) return 0;
+            if (isQuestionDisqualified(studentArr, keyArr)) return 0;
 
             let correctCount = 0;
             let wrongCount = 0;
@@ -637,6 +732,12 @@
                 if (keyArr.includes(opt)) correctCount++;
                 else wrongCount++;
             });
+
+            if (state.scoringMode === 'fixed') {
+                // Fixed-count mode: +1 per correct option, no minus penalty
+                return correctCount;
+            }
+            // Random/penalty mode: +1 per correct, -1 per wrong, floor at 0
             return Math.max(0, correctCount - wrongCount);
         }
 
@@ -660,7 +761,6 @@
             isTorchOn = false;
             updateTorchUI();
             try {
-                // Request primary rear camera with torch capability preference
                 videoStream = await navigator.mediaDevices.getUserMedia({
                     video: {
                         facingMode: { ideal: 'environment' },
@@ -686,7 +786,6 @@
 
             const nextState = !isTorchOn;
 
-            // Attempt 1: Directly apply torch constraint on active rear track (works even if getCapabilities omits torch)
             try {
                 await track.applyConstraints({
                     advanced: [{ torch: nextState }]
@@ -695,7 +794,6 @@
                 updateTorchUI();
                 return;
             } catch (e1) {
-                // Attempt 2: Some Android Chrome devices pick ultrawide/macro lens first; scan rear cameras for torch
                 try {
                     const devices = await navigator.mediaDevices.enumerateDevices();
                     const videoInputs = devices.filter(d => d.kind === 'videoinput');
@@ -711,7 +809,6 @@
                         const testTrack = testStream.getVideoTracks()[0];
                         try {
                             await testTrack.applyConstraints({ advanced: [{ torch: nextState }] });
-                            // Found rear camera with working LED flash! Swap stream seamlessly
                             videoStream.getTracks().forEach(t => t.stop());
                             videoStream = testStream;
                             video.srcObject = videoStream;
@@ -953,7 +1050,6 @@
             canvas.width = Math.round(loadedImage.width * scale);
             canvas.height = Math.round(loadedImage.height * scale);
 
-            // Measure container width after unhiding workspace
             requestAnimationFrame(() => {
                 const viewport = document.getElementById('canvas-scroll-viewport');
                 const availW = Math.max(280, viewport.clientWidth || (window.innerWidth - 32));
@@ -961,7 +1057,7 @@
 
                 fitDisplayWidth = availW;
                 fitDisplayHeight = Math.round(availW * aspect);
-                canvasZoom = 1.0; // 1.0 = exact 100% fit inside viewport width!
+                canvasZoom = 1.0;
                 applyCanvasZoomSize();
                 viewport.scrollTop = 0;
                 viewport.scrollLeft = 0;
@@ -971,7 +1067,6 @@
 
         function adjustCanvasZoom(delta) {
             if (!loadedImage) return;
-            // Allow zooming out down to 0.5x (50%) and zooming in up to 3.0x (300%)
             canvasZoom = Math.max(0.5, Math.min(3.0, Number((canvasZoom + delta).toFixed(2))));
             applyCanvasZoomSize();
             drawOverlay();
@@ -1389,7 +1484,7 @@
                 const studentAns = state.detectedAnswers[i];
                 const keyAns = state.answerKeys[i];
                 const score = calculateQuestionScore(studentAns, keyAns);
-                const isAllCrossed = studentAns.length >= 5;
+                const isDisqualified = isQuestionDisqualified(studentAns, keyAns);
 
                 const row = document.createElement('div');
                 row.className = 'p-3 flex items-center justify-between gap-2 active:bg-slate-50';
@@ -1416,6 +1511,8 @@
                     `;
                 });
 
+                const dqText = state.scoringMode === 'fixed' ? `Gugur (>${keyAns.length})` : 'Gugur';
+
                 row.innerHTML = `
                     <div class="flex items-center gap-2">
                         <span class="w-6 text-xs font-extrabold text-slate-500 text-right">${i + 1}.</span>
@@ -1425,7 +1522,7 @@
                         <span class="text-xs font-extrabold px-2 py-1 rounded-lg ${score > 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-500'}">
                             +${score}/${keyAns.length}
                         </span>
-                        ${isAllCrossed ? '<span class="text-[10px] font-bold text-red-600 mt-0.5">Gugur</span>' : ''}
+                        ${isDisqualified ? `<span class="text-[10px] font-bold text-red-600 mt-0.5">${dqText}</span>` : ''}
                     </div>
                 `;
                 container.appendChild(row);
@@ -1483,6 +1580,7 @@
             localStorage.setItem(STORAGE_KEY_CONFIG, JSON.stringify({
                 subject: state.subject,
                 kkm: state.kkm,
+                scoringMode: state.scoringMode,
                 answerKeys: state.answerKeys
             }));
 
@@ -1496,7 +1594,8 @@
             renderGradebook();
             if (loadedImage) drawOverlay();
 
-            showToast(`Kunci & Mapel "${state.subject}" berhasil disimpan!`);
+            const modeName = state.scoringMode === 'fixed' ? 'Jumlah Pasti (Tanpa Minus)' : 'Jawaban Acak (+1/-1)';
+            showToast(`Kunci "${state.subject}" (${modeName}) berhasil disimpan!`);
         }
 
         function resetAllKeys() {
@@ -1582,6 +1681,7 @@
                 id: Date.now(),
                 name: name,
                 subject: state.subject || 'Ujian PG Kompleks',
+                scoringMode: state.scoringMode === 'fixed' ? 'Jumlah Pasti (Tanpa Minus)' : 'Jawaban Acak (+1/-1)',
                 rawScore: res.rawScore,
                 maxScore: res.maxScore,
                 finalGrade: Number(res.finalGrade.toFixed(1)),
@@ -1676,7 +1776,7 @@
             }
 
             const headers = [
-                'No', 'Nama Lengkap', 'Mata Pelajaran', 'Poin Mentah', 'Skor Maksimal', 'Nilai Akhir', 'Status',
+                'No', 'Nama Lengkap', 'Mata Pelajaran', 'Mode Penskoran', 'Poin Mentah', 'Skor Maksimal', 'Nilai Akhir', 'Status',
                 ...Array.from({ length: 20 }, (_, i) => `No_${i+1}`)
             ];
 
@@ -1686,6 +1786,7 @@
                     idx + 1,
                     `"${rec.name.replace(/"/g, '""')}"`,
                     `"${rec.subject}"`,
+                    `"${rec.scoringMode || 'Jawaban Acak (+1/-1)'}"`,
                     rec.rawScore,
                     rec.maxScore,
                     rec.finalGrade.toFixed(1),
