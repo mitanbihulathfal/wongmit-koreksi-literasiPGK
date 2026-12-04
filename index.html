@@ -161,6 +161,83 @@
         </div>
     </div>
 
+    <!-- Student Itemized Score Detail Modal -->
+    <div id="student-detail-modal" class="hidden fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="closeStudentDetailModal(event)">
+        <div class="bg-white w-full max-w-xl rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-200 max-h-[88vh] flex flex-col overflow-hidden" onclick="event.stopPropagation()">
+            <!-- Modal Header -->
+            <div class="px-4 py-3.5 bg-emerald-800 text-white flex items-center justify-between gap-3 shrink-0">
+                <div class="min-w-0">
+                    <div class="flex items-center gap-2">
+                        <span class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-md bg-emerald-950/70 text-emerald-200" id="detail-subject-badge">Mapel</span>
+                        <span class="text-[10px] font-semibold text-emerald-200 truncate" id="detail-mode-text">Mode Penskoran</span>
+                    </div>
+                    <h3 class="text-base font-extrabold truncate mt-1" id="detail-student-name">Nama Siswa</h3>
+                </div>
+                <button onclick="closeStudentDetailModal()" class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 active:scale-90 flex items-center justify-center text-white shrink-0 transition" aria-label="Tutup Detail">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- Summary Strip inside Modal -->
+            <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 grid grid-cols-3 gap-2 text-center shrink-0">
+                <div class="bg-white p-2 rounded-xl border border-slate-200">
+                    <div class="text-[10px] text-slate-500 font-semibold">Total Poin</div>
+                    <div class="text-sm sm:text-base font-extrabold text-slate-800" id="detail-raw-score">0/0</div>
+                </div>
+                <div class="bg-emerald-50 p-2 rounded-xl border border-emerald-200">
+                    <div class="text-[10px] text-emerald-700 font-semibold">Nilai Akhir</div>
+                    <div class="text-sm sm:text-base font-extrabold text-emerald-800" id="detail-final-grade">0.0</div>
+                </div>
+                <div class="bg-white p-2 rounded-xl border border-slate-200 flex flex-col items-center justify-center">
+                    <div class="text-[10px] text-slate-500 font-semibold mb-0.5">Status</div>
+                    <span id="detail-status-badge" class="text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-600 text-white">TUNTAS</span>
+                </div>
+            </div>
+
+            <!-- Scrollable Body: Quick Grid Overview + Itemized 1-20 Table -->
+            <div class="p-4 overflow-y-auto space-y-4 flex-1">
+                <!-- Quick Visual Number Map (1-20) -->
+                <div class="bg-slate-50 p-3 rounded-2xl border border-slate-200 space-y-2">
+                    <div class="flex flex-wrap items-center justify-between gap-1.5">
+                        <span class="text-[11px] font-extrabold text-slate-700">Peta Penguasaan Nomor 1–20:</span>
+                        <div class="flex items-center gap-2 text-[10px] font-semibold text-slate-600">
+                            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs bg-emerald-500 inline-block"></span> Sempurna</span>
+                            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs bg-amber-400 inline-block"></span> Sebagian</span>
+                            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs bg-red-500 inline-block"></span> 0 Poin</span>
+                        </div>
+                    </div>
+                    <div id="detail-quick-grid" class="grid grid-cols-5 sm:grid-cols-10 gap-1.5">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+
+                <!-- Detailed Table Per Question -->
+                <div class="border border-slate-200 rounded-2xl overflow-hidden">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-100 text-[11px] font-extrabold text-slate-600 border-b border-slate-200">
+                                <th class="py-2.5 px-3 w-12 text-center">No</th>
+                                <th class="py-2.5 px-3">Jawaban Siswa</th>
+                                <th class="py-2.5 px-3">Kunci</th>
+                                <th class="py-2.5 px-3 text-right">Skor</th>
+                            </tr>
+                        </thead>
+                        <tbody id="detail-items-tbody" class="divide-y divide-slate-100 text-xs">
+                            <!-- Populated by JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Modal Footer -->
+            <div class="p-3 bg-slate-50 border-t border-slate-200 shrink-0">
+                <button onclick="closeStudentDetailModal()" class="w-full bg-slate-800 active:bg-slate-900 text-white text-xs font-extrabold py-3 rounded-xl transition">
+                    Tutup Rincian Skor
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- Hidden Native Camera Input (Fallback with full hardware flash & autofocus) -->
     <input type="file" id="native-camera-input" accept="image/*" capture="environment" class="hidden" onchange="handleImageUpload(event)">
 
@@ -468,7 +545,7 @@
                     </li>
                     <li class="flex gap-3">
                         <span class="w-6 h-6 rounded-full bg-emerald-700 text-white font-bold text-xs flex items-center justify-center shrink-0">3</span>
-                        <div><strong>Verifikasi & Simpan:</strong> Tekan <strong>Pindai Silangan (X)</strong>, cek tombol A–E di bawah foto (tap jika ada koreksi), ketik Nama Siswa, lalu tekan <strong>Simpan Nilai ke Rekap</strong>.</div>
+                        <div><strong>Verifikasi & Simpan:</strong> Tekan <strong>Pindai Silangan (X)</strong>, cek tombol A–E di bawah foto (tap jika ada koreksi), ketik Nama Siswa, lalu tekan <strong>Simpan Nilai ke Rekap</strong>. Tap tombol <strong>Detail Skor</strong> pada tab <strong>Rekap</strong> untuk melihat rincian per nomor soal.</div>
                     </li>
                 </ol>
             </div>
@@ -711,9 +788,9 @@
             return state.answerKeys.reduce((sum, keyArr) => sum + keyArr.length, 0);
         }
 
-        function isQuestionDisqualified(studentArr, keyArr) {
+        function isQuestionDisqualified(studentArr, keyArr, mode = state.scoringMode) {
             if (!studentArr || studentArr.length === 0 || !keyArr || keyArr.length === 0) return false;
-            if (state.scoringMode === 'fixed') {
+            if (mode === 'fixed') {
                 // Tanpa Minus mode: NEVER disqualified regardless of how many options are crossed
                 return false;
             }
@@ -721,10 +798,10 @@
             return studentArr.length >= 5;
         }
 
-        function calculateQuestionScore(studentArr, keyArr) {
+        function calculateQuestionScore(studentArr, keyArr, mode = state.scoringMode) {
             if (!studentArr || studentArr.length === 0) return 0;
             if (!keyArr || keyArr.length === 0) return 0;
-            if (isQuestionDisqualified(studentArr, keyArr)) return 0;
+            if (isQuestionDisqualified(studentArr, keyArr, mode)) return 0;
 
             let correctCount = 0;
             let wrongCount = 0;
@@ -733,7 +810,7 @@
                 else wrongCount++;
             });
 
-            if (state.scoringMode === 'fixed') {
+            if (mode === 'fixed') {
                 // Tanpa Minus mode: +1 per correct option, 0 penalty, no disqualification
                 return correctCount;
             }
@@ -1657,7 +1734,37 @@
             }
         }
 
-        // ==================== MOBILE GRADEBOOK & CSV EXPORT ====================
+        // ==================== MOBILE GRADEBOOK, ITEMIZED DETAIL & CSV EXPORT ====================
+        function getRecordItemBreakdown(rec) {
+            const mode = rec.scoringMode && rec.scoringMode.includes('Tanpa Minus') ? 'fixed' : 'penalty';
+            const keys = Array.isArray(rec.keySnapshot) && rec.keySnapshot.length === 20
+                ? rec.keySnapshot
+                : state.answerKeys;
+
+            return Array.from({ length: 20 }, (_, i) => {
+                const rawAnsStr = (rec.answers && rec.answers[i]) ? rec.answers[i] : '';
+                const studentArr = rawAnsStr.split('').filter(ch => OPTIONS.includes(ch));
+                const keyArr = Array.isArray(keys[i]) ? keys[i] : [];
+
+                const maxPt = (Array.isArray(rec.itemMaxScores) && typeof rec.itemMaxScores[i] === 'number')
+                    ? rec.itemMaxScores[i]
+                    : keyArr.length;
+                const score = (Array.isArray(rec.itemScores) && typeof rec.itemScores[i] === 'number')
+                    ? rec.itemScores[i]
+                    : calculateQuestionScore(studentArr, keyArr, mode);
+                const disqualified = isQuestionDisqualified(studentArr, keyArr, mode);
+
+                return {
+                    number: i + 1,
+                    studentArr,
+                    keyArr,
+                    score,
+                    maxPt,
+                    disqualified
+                };
+            });
+        }
+
         function saveToGradebook() {
             const nameInput = document.getElementById('student-name');
             const name = nameInput.value.trim();
@@ -1675,6 +1782,12 @@
                 return;
             }
 
+            const itemScores = state.detectedAnswers.map((ansArr, i) =>
+                calculateQuestionScore(ansArr, state.answerKeys[i])
+            );
+            const itemMaxScores = state.answerKeys.map(k => k.length);
+            const keySnapshot = state.answerKeys.map(k => [...k]);
+
             const record = {
                 id: Date.now(),
                 name: name,
@@ -1683,7 +1796,10 @@
                 rawScore: res.rawScore,
                 maxScore: res.maxScore,
                 finalGrade: Number(res.finalGrade.toFixed(1)),
-                answers: state.detectedAnswers.map(a => a.join(''))
+                answers: state.detectedAnswers.map(a => a.join('')),
+                itemScores,
+                itemMaxScores,
+                keySnapshot
             };
 
             state.gradebook.unshift(record);
@@ -1696,7 +1812,101 @@
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
-        function deleteGradeRecord(id) {
+        function openStudentDetailModal(id) {
+            const rec = state.gradebook.find(r => r.id === id);
+            if (!rec) return;
+
+            const isPass = rec.finalGrade >= state.kkm;
+            document.getElementById('detail-subject-badge').textContent = rec.subject || 'Ujian PGK';
+            document.getElementById('detail-mode-text').textContent = rec.scoringMode || 'Pakai Penalti (+1/-1)';
+            document.getElementById('detail-student-name').textContent = rec.name;
+            document.getElementById('detail-raw-score').textContent = `${rec.rawScore}/${rec.maxScore}`;
+            document.getElementById('detail-final-grade').textContent = rec.finalGrade.toFixed(1);
+
+            const statusBadge = document.getElementById('detail-status-badge');
+            statusBadge.textContent = isPass ? 'TUNTAS' : 'REMEDIAL';
+            statusBadge.className = `text-[10px] font-extrabold px-2.5 py-0.5 rounded-full ${isPass ? 'bg-emerald-600 text-white' : 'bg-red-600 text-white'}`;
+
+            const breakdown = getRecordItemBreakdown(rec);
+            const quickGrid = document.getElementById('detail-quick-grid');
+            const tbody = document.getElementById('detail-items-tbody');
+            quickGrid.innerHTML = '';
+            tbody.innerHTML = '';
+
+            breakdown.forEach(item => {
+                // Quick Grid Cell
+                let tileClass = 'bg-red-50 text-red-700 border-red-200';
+                if (item.maxPt === 0) {
+                    tileClass = 'bg-slate-100 text-slate-400 border-slate-200';
+                } else if (item.score >= item.maxPt) {
+                    tileClass = 'bg-emerald-600 text-white border-emerald-700';
+                } else if (item.score > 0) {
+                    tileClass = 'bg-amber-100 text-amber-900 border-amber-300';
+                }
+
+                const tile = document.createElement('div');
+                tile.className = `rounded-xl border py-1.5 px-1 text-center flex flex-col items-center justify-center ${tileClass}`;
+                tile.innerHTML = `
+                    <span class="text-[10px] font-bold opacity-80 leading-none">No.${item.number}</span>
+                    <span class="text-xs font-extrabold mt-0.5 leading-none">${item.score}/${item.maxPt}</span>
+                `;
+                quickGrid.appendChild(tile);
+
+                // Table Row
+                let studentBadgesHtml = '<span class="text-slate-400 italic text-[11px]">Kosong</span>';
+                if (item.studentArr.length > 0) {
+                    studentBadgesHtml = item.studentArr.map(opt => {
+                        const isMatch = item.keyArr.includes(opt);
+                        const pillStyle = isMatch
+                            ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+                            : 'bg-red-100 text-red-700 border-red-300 line-through';
+                        return `<span class="inline-flex items-center justify-center w-6 h-6 rounded-md border text-[11px] font-extrabold mr-1 ${pillStyle}">${opt}</span>`;
+                    }).join('');
+                }
+
+                let keyBadgesHtml = '<span class="text-slate-400 italic text-[11px]">-</span>';
+                if (item.keyArr.length > 0) {
+                    keyBadgesHtml = item.keyArr.map(opt =>
+                        `<span class="inline-flex items-center justify-center w-6 h-6 rounded-md border border-slate-300 bg-slate-50 text-slate-700 text-[11px] font-extrabold mr-1">${opt}</span>`
+                    ).join('');
+                }
+
+                let scoreBadgeClass = 'bg-red-50 text-red-700 border-red-200';
+                if (item.maxPt === 0) {
+                    scoreBadgeClass = 'bg-slate-100 text-slate-500 border-slate-200';
+                } else if (item.score >= item.maxPt) {
+                    scoreBadgeClass = 'bg-emerald-100 text-emerald-800 border-emerald-300';
+                } else if (item.score > 0) {
+                    scoreBadgeClass = 'bg-amber-100 text-amber-800 border-amber-300';
+                }
+
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-slate-50';
+                tr.innerHTML = `
+                    <td class="py-2.5 px-3 text-center font-extrabold text-slate-700">${item.number}</td>
+                    <td class="py-2.5 px-3">${studentBadgesHtml}</td>
+                    <td class="py-2.5 px-3">${keyBadgesHtml}</td>
+                    <td class="py-2.5 px-3 text-right">
+                        <span class="inline-block text-[11px] font-extrabold px-2 py-0.5 rounded-lg border ${scoreBadgeClass}">
+                            ${item.score}/${item.maxPt}
+                        </span>
+                        ${item.disqualified ? '<span class="block text-[9px] font-bold text-red-600 mt-0.5">Gugur</span>' : ''}
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            document.getElementById('student-detail-modal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeStudentDetailModal(event) {
+            if (event && event.target !== event.currentTarget) return;
+            document.getElementById('student-detail-modal').classList.add('hidden');
+        }
+
+        function deleteGradeRecord(id, event) {
+            if (event) event.stopPropagation();
             state.gradebook = state.gradebook.filter(r => r.id !== id);
             localStorage.setItem(STORAGE_KEY_GRADEBOOK, JSON.stringify(state.gradebook));
             renderGradebook();
@@ -1739,7 +1949,8 @@
             state.gradebook.forEach((rec, idx) => {
                 const isPass = rec.finalGrade >= state.kkm;
                 const card = document.createElement('div');
-                card.className = 'bg-white rounded-2xl p-4 border border-slate-200 shadow-xs flex items-center justify-between gap-3';
+                card.onclick = () => openStudentDetailModal(rec.id);
+                card.className = 'cursor-pointer bg-white rounded-2xl p-4 border border-slate-200 hover:border-emerald-300 shadow-xs flex items-center justify-between gap-3 transition active:scale-[0.99]';
                 card.innerHTML = `
                     <div class="min-w-0">
                         <div class="flex items-center gap-2">
@@ -1749,15 +1960,19 @@
                         <div class="text-xs text-slate-500 mt-0.5">
                             ${rec.subject} • Poin: <strong>${rec.rawScore}/${rec.maxScore}</strong>
                         </div>
+                        <div class="mt-2 inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-lg">
+                            <i data-lucide="list-checks" class="w-3.5 h-3.5"></i>
+                            <span>Detail Skor Per Nomor</span>
+                        </div>
                     </div>
-                    <div class="flex items-center gap-2.5 shrink-0">
+                    <div class="flex items-center gap-2 shrink-0">
                         <div class="text-right">
                             <div class="text-lg font-extrabold leading-none ${isPass ? 'text-emerald-700' : 'text-red-600'}">${rec.finalGrade.toFixed(1)}</div>
                             <span class="inline-block mt-1 text-[10px] font-extrabold px-2 py-0.5 rounded-full ${isPass ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800'}">
                                 ${isPass ? 'TUNTAS' : 'REMEDIAL'}
                             </span>
                         </div>
-                        <button onclick="deleteGradeRecord(${rec.id})" class="w-10 h-10 rounded-xl bg-slate-50 active:bg-red-50 text-slate-400 hover:text-red-600 flex items-center justify-center">
+                        <button onclick="deleteGradeRecord(${rec.id}, event)" class="w-10 h-10 rounded-xl bg-slate-50 active:bg-red-50 text-slate-400 hover:text-red-600 flex items-center justify-center" title="Hapus Data">
                             <i data-lucide="trash-2" class="w-4 h-4"></i>
                         </button>
                     </div>
@@ -1775,11 +1990,13 @@
 
             const headers = [
                 'No', 'Nama Lengkap', 'Mata Pelajaran', 'Mode Penskoran', 'Poin Mentah', 'Skor Maksimal', 'Nilai Akhir', 'Status',
-                ...Array.from({ length: 20 }, (_, i) => `No_${i+1}`)
+                ...Array.from({ length: 20 }, (_, i) => `Jwb_${i+1}`),
+                ...Array.from({ length: 20 }, (_, i) => `Skor_${i+1}`)
             ];
 
             const rows = state.gradebook.map((rec, idx) => {
                 const status = rec.finalGrade >= state.kkm ? 'TUNTAS' : 'REMEDIAL';
+                const breakdown = getRecordItemBreakdown(rec);
                 return [
                     idx + 1,
                     `"${rec.name.replace(/"/g, '""')}"`,
@@ -1789,7 +2006,8 @@
                     rec.maxScore,
                     rec.finalGrade.toFixed(1),
                     status,
-                    ...(rec.answers || Array(20).fill(''))
+                    ...(rec.answers || Array(20).fill('')),
+                    ...breakdown.map(b => b.score)
                 ].join(',');
             });
 
@@ -1801,7 +2019,7 @@
             link.download = `Rekap_Nilai_Koreksi_Literasi_PGK_MIS_Tanbihul_Athfal.csv`;
             link.click();
             URL.revokeObjectURL(url);
-            showToast('File Excel (.CSV) berhasil diunduh!');
+            showToast('File Excel (.CSV) beserta rincian skor per nomor berhasil diunduh!');
         }
     </script>
 </body>
